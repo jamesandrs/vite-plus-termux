@@ -43,5 +43,19 @@ view_err="$(npm view "@jamesandrs/vite-plus-termux" version 2>&1 >/dev/null)" ||
 }
 
 log "npm publish $tarball (public, provenance)"
-npm publish "$tarball" --access public --provenance --tag latest
+# Capture output: on failure, surface the tail as a workflow
+# annotation + job summary (run logs need sign-in; annotations and
+# summaries are visible signed-out, so failures stay diagnosable).
+pub_log="$(mktemp)"
+if ! npm publish "$tarball" --access public --provenance --tag latest >"$pub_log" 2>&1; then
+  cat "$pub_log" >&2
+  tail -n 15 "$pub_log" | while IFS= read -r line; do
+    echo "::error::npm publish: $line"
+  done
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    { echo '### npm publish failed'; echo '```'; tail -n 30 "$pub_log"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+  exit 1
+fi
+cat "$pub_log"
 log "published @jamesandrs/vite-plus-termux@$version"
