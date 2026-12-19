@@ -38,6 +38,6 @@ NDK_VERSION="${NDK_VERSION:-r30}"
 # (vpr/vpx are argv0-dispatched symlinks to vp, as upstream installs).
 PKG_NAME="vite-plus"
 BIN_NAME="vp"
-PKGREL="${PKGREL:-1}"
+PKGREL="${PKGREL:-2}"
 MAINTAINER="${MAINTAINER:-jamesandrs}"
 TERMUX_PREFIX="/data/data/com.termux/files/usr"
