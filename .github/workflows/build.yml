@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "23 4 * * *" # daily 04:23 UTC (staggered from omp/laravel-cli-termux)
+    - cron: "0 0 * * *" # daily 00:00 UTC
 
 permissions:
   contents: read
@@ -353,7 +353,7 @@ jobs:
           echo "### 🚀 Released [$TAG]($url)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node LTS (npm publish)
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           registry-url: https://registry.npmjs.org
