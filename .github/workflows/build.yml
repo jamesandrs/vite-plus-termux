@@ -1,0 +1,206 @@
+# Build Vite+ (vp) for Termux (android-arm64, bionic), package it, and
+# publish. Cross-compile on ubuntu: Rust binary for aarch64-linux-android
+# with the NDK clang as linker. See docs/architecture.md.
+name: Build vite-plus-termux
+
+# Triggers:
+# - workflow_dispatch: manual build (artifact only, no release)
+# - push tag v*-termux.*: build + GitHub release (repo indices as assets)
+# - schedule (daily): check voidzero-dev/vite-plus for a newer release; if one
+#   exists, bump pins, build, release v<ver>-termux.1, publish the
+#   apt+pacman repo indices as release assets, and commit the pins bump
+#   back to main. If upstream is unchanged
+#   the run exits before building (saves Actions minutes).
+# Commits to main never trigger builds.
+on:
+  push:
+    tags: ["v*-termux.*"]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * *" # daily 04:23 UTC (staggered from omp/laravel-cli-termux)
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: vite-plus-termux-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Snapshot/mass commits do not preserve executable bits; restore them
+      # before invoking any script directly.
+      - name: Restore executable bits
+        run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
+
+      - name: Check upstream for a newer voidzero-dev/vite-plus release (scheduled runs)
+        id: upstream
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/check-upstream.sh
+
+      - name: Decide whether to build
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && \
+             [ "${{ steps.upstream.outputs.update_available }}" != "true" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Upstream unchanged; skipping build."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump pins to the new upstream release (scheduled runs)
+        if: steps.decide.outputs.build == 'true' && github.event_name == 'schedule'
+        env:
+          NEW_VERSION: ${{ steps.upstream.outputs.latest }}
+          NEW_COMMIT: ${{ steps.upstream.outputs.commit }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s/VITE_PLUS_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/VITE_PLUS_VERSION:-$NEW_VERSION/" scripts/lib/pins.sh
+          sed -i -E "s/VITE_PLUS_COMMIT:-[0-9a-f]{40}/VITE_PLUS_COMMIT:-$NEW_COMMIT/" scripts/lib/pins.sh
+          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-1/" scripts/lib/pins.sh
+          grep -E 'VITE_PLUS_VERSION|VITE_PLUS_COMMIT|PKGREL' scripts/lib/pins.sh
+
+      - name: Load pins
+        if: steps.decide.outputs.build == 'true'
+        run: |
+          set -a; . scripts/lib/pins.sh; set +a
+          {
+            echo "VITE_PLUS_VERSION=$VITE_PLUS_VERSION"
+            echo "RUST_VERSION=$RUST_VERSION"
+            echo "NDK_VERSION=$NDK_VERSION"
+            echo "ANDROID_API=$ANDROID_API"
+            echo "PKGREL=$PKGREL"
+          } >> "$GITHUB_ENV"
+
+      # Upstream rust-toolchain.toml pins the channel; pre-install it with
+      # the Android target. If upstream bumps the channel, rustup fetches
+      # the new one during the build step.
+      - name: Install Rust (pinned, Android target)
+        if: steps.decide.outputs.build == 'true'
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          rustc +"$RUST_VERSION" --version
+
+      - name: Install Android NDK
+        if: steps.decide.outputs.build == 'true'
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: false
+
+      # Restore/save split with save-always: the combined actions/cache
+      # step only saves on job success. Unique key per run + prefix
+      # restore keeps the newest cache; GitHub evicts old ones LRU.
+      - name: Restore cargo registry + build cache
+        if: steps.decide.outputs.build == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/vite-plus/target
+            build/vite-task-patched/target
+          key: cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-${{ github.run_id }}
+          restore-keys: |
+            cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-
+            cargo-android-
+
+      - name: Build (fetch, patch, cross-compile, verify)
+        if: steps.decide.outputs.build == 'true'
+        run: |
+          set -o pipefail
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+          ./scripts/build.sh 2>&1 | tee build.log
+
+      - name: Save cargo registry + build cache (even on failure)
+        if: always() && steps.decide.outputs.build == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/vite-plus/target
+            build/vite-task-patched/target
+          key: cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-${{ github.run_id }}
+
+      - name: Package (.deb + pacman pkg + npm tarball + checksums)
+        if: steps.decide.outputs.build == 'true'
+        run: ./scripts/package.sh
+
+      # Flat apt + pacman repo indices into dist/, shipped as release
+      # assets next to the packages and served via
+      # releases/latest/download (same layout as omp-termux).
+      - name: Generate repo indices (apt flat + pacman db)
+        if: steps.decide.outputs.build == 'true'
+        run: ./scripts/make-repos.sh dist
+
+      - name: Upload artifacts
+        if: steps.decide.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-plus-termux-${{ env.VITE_PLUS_VERSION }}-aarch64
+          path: dist/
+          retention-days: 30
+
+      - name: Publish GitHub release (tag / scheduled auto-release)
+        if: steps.decide.outputs.build == 'true' && steps.decide.outputs.release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VITE_PLUS_VERSION }}-termux.${{ env.PKGREL }}
+          name: vite-plus ${{ env.VITE_PLUS_VERSION }} for Termux (termux.${{ env.PKGREL }})
+          files: dist/*
+          generate_release_notes: true
+
+      - name: Commit pins bump back to main (scheduled runs)
+        if: steps.decide.outputs.build == 'true' && github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/lib/pins.sh
+          if git diff --cached --quiet; then
+            echo "pins unchanged."
+          else
+            git commit -q -m "chore: bump vite-plus to ${VITE_PLUS_VERSION} (auto-release)"
+            git push origin HEAD:main
+          fi
+
+      # Diagnostic-first: a red build files an issue with the log tail so
+      # failures are readable without downloading artifacts. This is also
+      # how a scheduled auto-release that hits patch drift surfaces:
+      # issue filed, no release published, pins not committed.
+      - name: File failure issue
+        if: failure() && steps.decide.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Build failed for ${GITHUB_SHA} (${GITHUB_REF}, event: ${GITHUB_EVENT_NAME})."
+            echo
+            echo '```'
+            tail -n 120 build.log 2>/dev/null || echo "(no build.log)"
+            echo '```'
+            echo
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > issue-body.md
+          gh issue create \
+            --title "CI build failure: ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}" \
+            --body-file issue-body.md || true
