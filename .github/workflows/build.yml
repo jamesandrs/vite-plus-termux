@@ -6,10 +6,10 @@ name: Build vite-plus-termux
 # Triggers:
 # - workflow_dispatch: manual build (artifact only, unless
 #   publish_release is checked)
-# - push tag v*-termux.*: build + GitHub release (repo indices as assets)
+# - push tag v<ver>: build + GitHub release (repo indices as assets)
 # - schedule (daily): check voidzero-dev/vite-plus for a newer release; if one
 #   exists, bump pins, build, commit the pins bump to main, then release
-#   v<ver>-termux.1 from that commit with apt+pacman repo indices as
+#   v<ver> from that commit with apt+pacman repo indices as
 #   release assets. If upstream is unchanged the run exits in the plan
 #   job before building (saves Actions minutes).
 # Commits to main never trigger builds.
@@ -23,7 +23,7 @@ name: Build vite-plus-termux
 # Actions are pinned to commit SHAs; Dependabot proposes updates.
 on:
   push:
-    tags: ["v*-termux.*"]
+    tags: ["v[0-9]*"]
   workflow_dispatch:
     inputs:
       publish_release:
@@ -144,7 +144,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -a; . scripts/lib/pins.sh; set +a
-          release_tag="v${VITE_PLUS_VERSION}-termux.${PKGREL}"
+          release_tag="v${VITE_PLUS_VERSION}"
           # A tag must release exactly the version the pins describe.
           if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "$release_tag" ]; then
             echo "::error::tag $REF_NAME does not match pins ($release_tag); bump scripts/lib/pins.sh or retag"
@@ -228,7 +228,7 @@ jobs:
       - name: Summarize build
         run: |
           {
-            echo "### ✅ vite-plus ${VITE_PLUS_VERSION} (termux.${PKGREL})"
+            echo "### ✅ vite-plus ${VITE_PLUS_VERSION}"
             echo
             echo "| Asset | Size |"
             echo "| --- | ---: |"
@@ -333,7 +333,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.release_tag }}
-          TITLE: vite-plus ${{ needs.build.outputs.version }} for Termux (termux.${{ needs.build.outputs.pkgrel }})
+          TITLE: vite-plus ${{ needs.build.outputs.version }} for Termux
           TARGET_SHA: ${{ steps.pins_commit.outputs.target_sha }}
           EVENT_NAME: ${{ github.event_name }}
         run: |

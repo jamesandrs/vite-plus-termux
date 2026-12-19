@@ -48,7 +48,7 @@ jobs:
           source scripts/lib/pins.sh
           mkdir -p site
           cp install.sh site/install.sh
-          ./scripts/make-pages-index.sh site "$VITE_PLUS_VERSION" "$PKGREL"
+          ./scripts/make-pages-index.sh site "$VITE_PLUS_VERSION"
           ls -la site
 
       - name: Configure GitHub Pages
