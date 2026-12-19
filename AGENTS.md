@@ -31,7 +31,9 @@ laravel-cli-termux. Read `docs/architecture.md` and
 - **Distribution**: `.deb` + `.pkg.tar.xz` (package `vite-plus`,
   binaries `vp`/`vpr`/`vpx`, dep `nodejs`) + npm tarball asset with
   injected android binding; flat repos as GitHub Release assets via
-  `releases/latest/download`, unsigned (`trusted=yes` /
+  `releases/latest/download` (GitHub Pages hosts only the installer
+  landing page + install.sh, deployed by pages.yml), unsigned
+  (`trusted=yes` /
   `SigLevel = Optional TrustAll`). `.deb` must pass
   `dpkg-deb --info`/`--contents`; pacman pkg must pass `xz -t` with
   `.PKGINFO` size = exact payload bytes.

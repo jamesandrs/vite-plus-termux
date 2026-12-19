@@ -1,12 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # install.sh — install vite-plus-termux into Termux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/jamesandrs/vite-plus-termux/main/install.sh | sh
+#   curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 #
 # Auto-detects the package manager: termux-pacman if pacman is set up,
 # otherwise apt/pkg. Either way exactly one repository is registered:
 # flat repos served as GitHub Release assets via releases/latest/download
-# (same layout as omp-termux), so upgrades are just
+# (same layout as omp-termux; GitHub Pages hosts only this installer),
+# so upgrades are just
 # `pkg upgrade vite-plus` or `pacman -Syu vite-plus`.
 #
 #   --apt      force apt/pkg mode

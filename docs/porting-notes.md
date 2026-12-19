@@ -25,7 +25,7 @@ phone yet.
 ## Device checklist (first release)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jamesandrs/vite-plus-termux/main/install.sh | sh
+curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 vp --version
 # in a Vite+ project (e.g. a fresh laravel --go app):
 npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-1.11.1-termux.tgz

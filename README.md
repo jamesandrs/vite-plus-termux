@@ -44,11 +44,13 @@ Requirements:
 
 One command — auto-detects apt/pkg vs termux-pacman, registers the
 vite-plus-termux repository (flat repos served as GitHub Release
-assets via `releases/latest/download`, both formats) and installs
+assets via `releases/latest/download`, both formats; installer
+hosted on [GitHub Pages](https://jamesandrs.github.io/vite-plus-termux))
+and installs
 `vite-plus` (binaries: `vp`, `vpr`, `vpx`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jamesandrs/vite-plus-termux/main/install.sh | sh
+curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 vp --version
 ```
 

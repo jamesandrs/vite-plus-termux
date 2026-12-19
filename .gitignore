@@ -7,3 +7,5 @@ artifacts/
 *.tgz
 build.log
 issue-body.md
+bundle/
+site/

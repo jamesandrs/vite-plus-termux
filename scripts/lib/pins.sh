@@ -31,7 +31,8 @@ RUST_VERSION="${RUST_VERSION:-1.100.1}"
 # Android target: arm64 only, API 28+ (Android 9), matching omp-termux.
 ANDROID_API="${ANDROID_API:-28}"
 RUST_TARGET="aarch64-linux-android"
-NDK_VERSION="${NDK_VERSION:-r27c}"
+# r30 is the current NDK LTS (30.0.16248370); r31 is still beta.
+NDK_VERSION="${NDK_VERSION:-r30}"
 
 # Release/package identity. Package is vite-plus, binaries vp/vpr/vpx
 # (vpr/vpx are argv0-dispatched symlinks to vp, as upstream installs).
