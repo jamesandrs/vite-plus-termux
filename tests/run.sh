@@ -59,6 +59,10 @@ check "no gh-pages hosting" bash -c "! grep -rn 'jamesandrs.github.io' '$ROOT_DI
 check "package.sh validates deb" grep -q 'dpkg-deb --contents' "$ROOT_DIR/scripts/package.sh"
 check "package.sh builds pacman pkg" grep -q 'build-pacman-pkg' "$ROOT_DIR/scripts/package.sh"
 check "package.sh builds npm tarball" grep -q 'make-npm-tarball' "$ROOT_DIR/scripts/package.sh"
+# Early-exit grep downstream of tar in a pipefail pipeline SIGPIPEs tar
+# (141) on large archives; capture listings before grepping instead.
+check "no tar-pipe-to-early-exit-grep in scripts" bash -c \
+  "! grep -rnE 'tar [^|]*[|] *grep -q' '$ROOT_DIR/scripts'"
 
 # check-upstream.sh with mocked API responses (no network).
 mock="$(mktemp -d)"

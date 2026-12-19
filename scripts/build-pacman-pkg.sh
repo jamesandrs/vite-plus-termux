@@ -95,7 +95,9 @@ listing="$(tar -tJf "$out")"
 for m in .PKGINFO .BUILDINFO .MTREE data/ data/data/com.termux/files/usr/bin/; do
   grep -qx "$m" <<<"$listing" || die "pacman package missing member $m: $out"
 done
-tar -xJOf "$out" .MTREE | gzip -dc | grep -q "sha256digest=$(sha256sum "$bin" | cut -d' ' -f1)" \
+# Capture first: early-exit grep in a pipefail pipeline SIGPIPEs tar.
+mtree="$(tar -xJOf "$out" .MTREE | gzip -dc)"
+grep -q "sha256digest=$(sha256sum "$bin" | cut -d' ' -f1)" <<<"$mtree" \
   || die ".MTREE payload sha256 mismatch: $out"
 grep -qx "$payload_rel" <<<"$listing" \
   || die "pacman package missing payload $payload_rel: $out"

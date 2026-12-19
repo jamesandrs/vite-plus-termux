@@ -55,7 +55,9 @@ trap 'rm -rf "$db_stage"' EXIT
 mkdir -p "$db_stage/db" "$db_stage/files"
 for pkg in "${pkgs[@]}"; do
   xz -t "$pkg" || die "invalid pacman package (xz -t failed): $pkg"
-  tar -tJf "$pkg" | grep -qx '.PKGINFO' \
+  # Capture first: early-exit grep in a pipefail pipeline SIGPIPEs tar.
+  listing="$(tar -tJf "$pkg")"
+  grep -qx '.PKGINFO' <<<"$listing" \
     || die "invalid pacman package (no .PKGINFO): $pkg"
   pkginfo="$(tar -xJOf "$pkg" .PKGINFO)" \
     || die "cannot read .PKGINFO from $pkg"

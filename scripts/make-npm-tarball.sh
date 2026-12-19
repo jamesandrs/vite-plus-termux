@@ -63,7 +63,12 @@ PY
 out="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION-termux.tgz"
 tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$out" -C "$stage/pkg" package
 # Validation gate: binding present, package.json parses, version exact.
-tar -tzf "$out" | grep -qx 'package/binding/vite-plus.android-arm64.node' \
+# Capture the listing first: piping tar into an early-exit grep under
+# pipefail kills tar with SIGPIPE (141) once grep matches the binding
+# entry early and tar is still decompressing the 40MB binding
+# (CI run 50484296871, Package step).
+listing="$(tar -tzf "$out")"
+grep -qx 'package/binding/vite-plus.android-arm64.node' <<<"$listing" \
   || die "repacked tarball missing android binding: $out"
 tar -xzOf "$out" package/package.json | python3 -c "
 import json,sys
