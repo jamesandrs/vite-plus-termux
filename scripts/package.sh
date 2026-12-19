@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # package.sh — package the built artifacts under $DIST_DIR:
-#   vite-plus_<ver>_aarch64.deb                   (apt/pkg)
+#   vite-plus_<ver>_aarch64.deb                   (apt)
 #   vite-plus-<ver>-<pkgrel>-aarch64.pkg.tar.xz   (termux-pacman)
 #   vite-plus-<ver>-termux.tgz                    (npm, binding injected)
 #   SHA256SUMS                                    (all three)
@@ -23,7 +23,7 @@ version_suffix="$VITE_PLUS_VERSION"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
-# --- Termux .deb (apt/pkg) ---
+# --- Termux .deb (apt) ---
 deb_root="$stage/deb"
 mkdir -p "$deb_root/DEBIAN" "$deb_root$TERMUX_PREFIX/bin"
 find "$deb_root" -type d -exec chmod 755 {} +

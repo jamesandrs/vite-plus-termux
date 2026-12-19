@@ -27,23 +27,28 @@ laravel-cli-termux. Read `docs/architecture.md` and
   manual dispatch, release tags, and a daily upstream check —
   commits never build.
 - **Honest status**: `docs/porting-notes.md` distinguishes
-  pipeline-ready from device-verified.
+  released from device-verified.
 - **Distribution**: `.deb` + `.pkg.tar.xz` (package `vite-plus`,
-  binaries `vp`/`vpr`/`vpx`, dep `nodejs`) + npm tarball asset with
-  injected android binding; flat repos as GitHub Release assets via
+  binaries `vp`/`vpr`/`vpx`, dep `nodejs`) + npm tarball assets with
+  injected android binding + `@jamesandrs/vite-plus-termux` on npm
+  (trusted publishing OIDC, prerelease `--tag latest`); flat repos
+  as GitHub Release assets via
   `releases/latest/download` (GitHub Pages hosts only the installer
   landing page + install.sh, deployed by pages.yml), unsigned
   (`trusted=yes` /
   `SigLevel = Optional TrustAll`). `.deb` must pass
   `dpkg-deb --info`/`--contents`; pacman pkg must pass `xz -t` with
   `.PKGINFO` size = exact payload bytes.
-- **Version lockstep**: global `vp`, npm tarball, and binding are
-  the same upstream version, always. The loader enforces it.
+- **Version lockstep**: global `vp`, npm tarball/package, and binding
+  are the same upstream version, always. The loader enforces it.
+- **apt, not pkg** in installer and docs. NDK r30 LTS, Node `lts/*`,
+  daily upstream check 00:00 UTC, no `actions/cache`, CI failures
+  never open issues.
 
 ## Commands
 
 ```bash
 make build     # fetch + patch + cross-compile + verify (needs NDK)
-make package   # .deb + pacman pkg + npm tarball + SHA256SUMS
+make package   # .deb + pacman pkg + npm tarballs + SHA256SUMS
 make test      # shell unit tests
 ```

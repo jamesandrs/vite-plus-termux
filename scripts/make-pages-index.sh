@@ -34,14 +34,14 @@ cat > "$site_dir/index.html" <<EOF
 <body>
 <h1>vite-plus-termux</h1>
 <p>Vite+ (<code>vp</code>) for Termux on Android arm64 — native bionic
-build, apt/pkg and termux-pacman packages, auto-updates with upstream.
+build, apt and termux-pacman packages, auto-updates with upstream.
 Current release: <strong>${version}-termux.${pkgrel}</strong>.</p>
 <h2>Install</h2>
 <pre>curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh</pre>
-<p>Auto-detects apt/pkg vs termux-pacman and registers the
+<p>Auto-detects apt vs termux-pacman and registers the
 vite-plus-termux repository (flat repo served from GitHub Releases).
 Or register it manually:</p>
-<pre># apt/pkg — \$PREFIX/etc/apt/sources.list.d/vite-plus-termux.list
+<pre># apt — \$PREFIX/etc/apt/sources.list.d/vite-plus-termux.list
 deb [trusted=yes arch=aarch64] https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/ ./
 
 # termux-pacman — \$PREFIX/etc/pacman.conf
@@ -50,8 +50,14 @@ SigLevel = Optional TrustAll
 Server = https://github.com/jamesandrs/vite-plus-termux/releases/latest/download</pre>
 <p>Projects also need the android binding in <code>node_modules</code>,
 version-matched to the global <code>vp</code>:</p>
-<pre>npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-${version}-termux.tgz</pre>
-<p>Upgrade later with <code>pkg upgrade vite-plus</code> or
+<pre>npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@${version}-termux.${pkgrel}
+# or the GitHub release tarball (same contents, name vite-plus):
+npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-${version}-termux.tgz</pre>
+<p>Global <code>vp</code> delegates to the project-local copy; a plain
+registry <code>vite-plus</code> dependency fetches upstream's
+binding-less build, so the alias/tarball entry is mandatory and must
+match the global version.</p>
+<p>Upgrade later with <code>apt update &amp;&amp; apt install --only-upgrade vite-plus</code> or
 <code>pacman -Syu vite-plus</code>. Source and releases:
 <a href="https://github.com/jamesandrs/vite-plus-termux">github.com/jamesandrs/vite-plus-termux</a>.</p>
 </body>

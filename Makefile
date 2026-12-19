@@ -6,7 +6,7 @@ SHELL := /bin/bash
 build: ## fetch + patch + cross-compile + verify (needs NDK)
 	bash ./scripts/build.sh
 
-package: ## .deb + pacman pkg + npm tarball + SHA256SUMS under dist/
+package: ## .deb + pacman pkg + npm tarballs + SHA256SUMS under dist/
 	bash ./scripts/package.sh
 
 fetch: ## clone pinned vite-plus/rolldown/oxc-node/vite-task trees

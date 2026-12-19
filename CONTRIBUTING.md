@@ -4,16 +4,24 @@ Thanks for helping Vite+ run on Termux. House rules keep this repo
 sane and the maintainer's GitHub Actions budget intact:
 
 - **One target**: Android arm64 (bionic, API >= 28). Distribution is
-  `.deb` + `.pkg.tar.xz` + npm tarball asset, flat repos served as
-  GitHub Release assets via `releases/latest/download` (no gh-pages).
+  `.deb` + `.pkg.tar.xz` + npm tarball assets +
+  `@jamesandrs/vite-plus-termux` on npm, flat repos served as
+  GitHub Release assets via `releases/latest/download`
+  (GitHub Pages hosts only the installer landing page).
 - **Fail loud, never silent-skip**: a transform that does not apply,
   an invalid archive, or a glibc DT_NEEDED aborts the build.
 - **Test locally before pushing**: verify on a local cross toolchain
-  (`make build` with the NDK) before committing. CI is
-  manual-dispatch (plus daily upstream check) and confirms; it does
-  not debug.
+  (`make build` with NDK r30 LTS) before committing where feasible.
+  CI triggers are manual dispatch, release tags, and the daily
+  00:00 UTC upstream check — commits never build, no `actions/cache`
+  storage, and CI failures never open issues (log tail in the run
+  summary + `build.log` artifact).
 - **Honest status**: do not claim a subsystem works on Termux until
   observed on a device. Update `docs/porting-notes.md`.
+- **apt, not pkg**: installer/docs use `apt` commands directly.
+- **Version lockstep**: global `vp`, npm package, and binding ship
+  the same upstream version; prerelease npm versions publish with
+  `--tag latest` via trusted publishing (OIDC, no token).
 
 ## Patches
 

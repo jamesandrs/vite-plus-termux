@@ -15,7 +15,7 @@ echo "PREFIX=${PREFIX:-unset}"
 echo "HOME=$HOME"
 echo "SHELL=${SHELL:-unset}"
 echo "TMPDIR=${TMPDIR:-unset}"
-command -v pkg >/dev/null 2>&1 && pkg list-installed 2>/dev/null | grep -E '^(vite-plus|nodejs|git)/' || true
+command -v apt >/dev/null 2>&1 && apt list --installed 2>/dev/null | grep -E '^(vite-plus|nodejs|git)/' || true
 echo "== vp =="
 if command -v vp >/dev/null 2>&1; then
   command -v vp

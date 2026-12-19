@@ -4,13 +4,13 @@
 #   curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 #
 # Auto-detects the package manager: termux-pacman if pacman is set up,
-# otherwise apt/pkg. Either way exactly one repository is registered:
+# otherwise apt. Either way exactly one repository is registered:
 # flat repos served as GitHub Release assets via releases/latest/download
 # (same layout as omp-termux; GitHub Pages hosts only this installer),
 # so upgrades are just
-# `pkg upgrade vite-plus` or `pacman -Syu vite-plus`.
+# `apt install --only-upgrade vite-plus` or `pacman -Syu vite-plus`.
 #
-#   --apt      force apt/pkg mode
+#   --apt      force apt mode
 #   --pacman   force termux-pacman mode
 #   --direct   fallback: download the .deb / .pkg.tar.xz from the GitHub
 #              release, verify SHA-256, install the file directly
@@ -55,7 +55,7 @@ if [ "$MODE" = "auto" ]; then
 fi
 
 install_apt() {
-  command -v pkg >/dev/null 2>&1 || die "pkg not found — is this Termux?"
+  command -v apt >/dev/null 2>&1 || die "apt not found — is this Termux?"
   sources_dir="$PREFIX/etc/apt/sources.list.d"
   mkdir -p "$sources_dir"
   # trusted=yes: the repo is unsigned (no GPG key to manage on-device).
@@ -64,13 +64,13 @@ install_apt() {
   printf 'deb [trusted=yes arch=aarch64] %s/ ./\n' "$SITE" \
     > "$sources_dir/vite-plus-termux.list"
   printf '==> apt source: %s\n' "$sources_dir/vite-plus-termux.list"
-  pkg update
+  apt update
   if [ -n "${VITE_PLUS_TERMUX_VERSION:-}" ]; then
-    pkg install -y "vite-plus=$VITE_PLUS_TERMUX_VERSION"
+    apt install -y "vite-plus=$VITE_PLUS_TERMUX_VERSION"
   else
-    pkg install -y vite-plus
+    apt install -y vite-plus
   fi
-  printf 'Upgrade later with: pkg upgrade vite-plus\n'
+  printf 'Upgrade later with: apt update && apt install --only-upgrade vite-plus\n'
 }
 
 install_pacman() {
@@ -97,7 +97,7 @@ install_pacman() {
 }
 
 install_direct() {
-  command -v curl >/dev/null 2>&1 || die "curl is required: pkg install curl"
+  command -v curl >/dev/null 2>&1 || die "curl is required: apt install curl"
   version="${VITE_PLUS_TERMUX_VERSION:-}"
   if [ -z "$version" ]; then
     latest_url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
@@ -105,15 +105,18 @@ install_direct() {
       || die "could not resolve latest $REPO release (none published yet?)"
     tag="${latest_url##*/}"
     version="${tag#v}"
+    pkgrel="${version##*-termux.}"
     version="${version%-termux.*}"
-    [ -n "$version" ] && [ "$version" != "$tag" ] || die "unexpected release tag: $tag"
+    [ -n "$version" ] && [ "$version" != "$tag" ] && [ -n "$pkgrel" ] \
+      || die "unexpected release tag: $tag"
   fi
+  pkgrel="${pkgrel:-1}"
   if have_pacman; then
-    asset="vite-plus-${version}-1-aarch64.pkg.tar.xz"
+    asset="vite-plus-${version}-${pkgrel}-aarch64.pkg.tar.xz"
   else
     asset="vite-plus_${version}_aarch64.deb"
   fi
-  base="https://github.com/$REPO/releases/download/v${version}-termux.1"
+  base="https://github.com/$REPO/releases/download/v${version}-termux.${pkgrel}"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   printf '==> downloading %s %s\n' "$REPO" "$version"
@@ -128,7 +131,7 @@ install_direct() {
   if have_pacman; then
     pacman -U --noconfirm "$tmp/$asset"
   else
-    pkg install -y "$tmp/$asset"
+    apt install -y "$tmp/$asset"
   fi
   printf '==> installed from %s\n' "$asset"
 }
@@ -142,7 +145,5 @@ esac
 
 "$PREFIX/bin/vp" --version \
   || die "installed vp failed to run - please report with tools/probe-device.sh output"
-printf 'Project-local vite-plus (with the android binding):
-'
-printf '  npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-VERSION-termux.tgz
-'
+printf 'Project-local vite-plus (with the android binding, version-matched):\n'
+printf '  npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux\n' 

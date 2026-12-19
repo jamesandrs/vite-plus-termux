@@ -29,7 +29,7 @@ needed for the cargo build. Note the build is not `--locked`: the
    `build/vt-prebuilt/` as `vt-client-napi-aarch64-linux-android.node`,
    append its sha256 line to `prebuilt.txt`, and set
    `VITE_TASK_PREBUILT_DIR` for the main build. Stable Rust suffices
-   once artifact-dep keys are stripped (verified locally).
+   once artifact-dep keys are stripped (verified in CI).
 3. **Main build**: `cargo build --release -p vp_global_cli
    -p vite-plus-cli --features vite-plus-cli/rolldown,vite-plus-cli/oxc-node
    --target aarch64-linux-android`, NDK clang as linker.
@@ -40,29 +40,40 @@ needed for the cargo build. Note the build is not `--locked`: the
    for `vp`, zero glibc `DT_NEEDED` for both artifacts.
 5. **Package** (`package.sh`): `.deb` + `.pkg.tar.xz` (payload
    `usr/bin/vp` + `vpr`/`vpx` symlinks, runtime dep `nodejs`), npm
-   tarball with the binding injected (`make-npm-tarball.sh`),
+   tarballs with the binding injected (`make-npm-tarball.sh`: plain
+   `vite-plus-<ver>-termux.tgz` release asset + scoped
+   `jamesandrs-vite-plus-termux-<ver>-termux.<n>.tgz` for npm),
    `SHA256SUMS`. All archives validated before shipping.
 6. **Distribute** like omp-termux: flat apt + pacman repo indices
    (`make-repos.sh`) ship as GitHub Release assets next to the
    packages; clients point at `releases/latest/download`. Unsigned
-   repos; integrity from HTTPS + index hashes. No gh-pages.
+   repos; integrity from HTTPS + index hashes. GitHub Pages hosts
+   only the installer landing page + `install.sh` (pages.yml).
 
 ## Two halves, both required
 
 - **Global `vp`** (the Termux package): entry point, delegates to
   the project-local vite-plus.
-- **Project-local `vite-plus`** (the npm tarball asset): upstream
-  tarball + injected `binding/vite-plus.android-arm64.node` +
+- **Project-local `vite-plus`** (npm `@jamesandrs/vite-plus-termux`,
+  aliased as `vite-plus`, or the tarball asset): upstream tarball +
+  injected `binding/vite-plus.android-arm64.node` +
   `@rolldown/binding-android-arm64` optional dependency. The loader
   already had the android-arm64 branch; versions must match exactly.
+  npm cannot know about the global install — a plain registry
+  `vite-plus` dependency always fetches upstream's binding-less
+  build, so the alias/tarball entry in `package.json` is mandatory.
 
 ## Release automation
 
 `.github/workflows/build.yml`:
 
-- `workflow_dispatch` — manual build, artifact only.
-- Tag `v<version>-termux.<n>` — build + publish release.
-- Daily schedule — `scripts/check-upstream.sh` compares the pin
+- `workflow_dispatch` — manual build, artifact only (optional
+  release publish input).
+- Tag `v<version>-termux.<n>` — build + publish GitHub release +
+  npm publish via trusted publishing (OIDC; prerelease versions use
+  `--tag latest`; first-ever publish was manual, and the publish
+  step skips gracefully until the package exists).
+- Daily schedule (00:00 UTC) — `scripts/check-upstream.sh` compares the pin
   against the latest vite-plus release; newer upstream bumps
   `VITE_PLUS_VERSION`/`VITE_PLUS_COMMIT`, builds, releases
   `v<ver>-termux.1`, commits the bump. Sub-checkout pins
@@ -72,7 +83,7 @@ needed for the cargo build. Note the build is not `--locked`: the
   the pins.
   Unchanged upstream exits before building.
 
-Commits never trigger builds (Actions budget). Cargo registry +
-target dirs are cached with a restore/save split (save always);
-`fetch-upstream.sh` parks restored `target/` dirs aside before
-cloning fresh at the pinned commits.
+Commits never trigger builds (Actions budget). No `actions/cache`
+storage anywhere — builds compile cold (cargo caches ate gigabytes).
+CI failures never open issues: log tail in the run summary plus a
+`build.log` artifact. NDK r30 LTS, Node `lts/*`.

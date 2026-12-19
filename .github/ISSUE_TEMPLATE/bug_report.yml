@@ -23,6 +23,6 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Vite+ version (`vp --version`), Android version, Termux version, install method (apt/pkg, termux-pacman, direct .deb/.pkg.tar.xz)
+      description: Vite+ version (`vp --version`), Android version, Termux version, install method (apt, termux-pacman, direct .deb/.pkg.tar.xz), local vite-plus source (npm alias / tarball / upstream registry)
     validations:
       required: true

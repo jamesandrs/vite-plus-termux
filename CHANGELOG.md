@@ -5,6 +5,11 @@ vite-plus; `-termux.<n>` is the packaging revision.
 
 ## Unreleased
 
+- npm distribution: `@jamesandrs/vite-plus-termux` published to npm
+  (first publish manual by the maintainer; trusted publishing via
+  OIDC configured for CI, prerelease versions published with
+  `--tag latest`). Projects alias it as
+  `"vite-plus": "npm:@jamesandrs/vite-plus-termux@<ver>-termux.<n>"`.
 - CI/release workflow overhaul: plan → build → publish jobs (only the
   publish job holds a write token; the build job that runs upstream
   code is read-only), actions pinned to commit SHAs with Dependabot
@@ -21,9 +26,15 @@ vite-plus; `-termux.<n>` is the packaging revision.
   NDK r27c → r30 (current LTS), Node pinned to the LTS line
   (`lts/*`, Node 26) in CI.
 
-## 1.11.1-termux.1 — unreleased
+## 1.11.1-termux.2 — 2026-12-19
 
-Initial release preparation.
+- Packaging revision 2: validates npm trusted publishing from CI
+  (first OIDC publish of `@jamesandrs/vite-plus-termux`); installer
+  uses `apt` (not `pkg`) throughout.
+
+## 1.11.1-termux.1 — 2026-12-19
+
+Initial release.
 
 - Native bionic build of Vite+ 1.11.1: `vp`/`vpr`/`vpx`
   cross-compiled for `aarch64-linux-android` (NDK, API 28+), zero
@@ -33,12 +44,12 @@ Initial release preparation.
   bionic errno fix, fspy stubbed on android (commands untracked),
   vite-task `[patch]` to the patched sibling checkout,
   `vt_client_napi` built for android and fed via prebuilt dir.
-- Packaging: Termux `.deb` (`vite-plus`, aarch64, apt/pkg) +
+- Packaging: Termux `.deb` (`vite-plus`, aarch64, apt) +
   `vite-plus-<ver>-1-aarch64.pkg.tar.xz` (termux-pacman) +
   `vite-plus-<ver>-termux.tgz` (upstream npm tarball with android
   binding injected and `@rolldown/binding-android-arm64` optional
   dependency) + `SHA256SUMS`. Runtime dep: `nodejs`.
-- One-command installer auto-detecting apt/pkg vs termux-pacman,
+- One-command installer auto-detecting apt vs termux-pacman,
   registering the matching flat repo served as GitHub Release
   assets via `releases/latest/download`, direct-download fallback.
 - Daily scheduled workflow: auto-release when upstream vite-plus

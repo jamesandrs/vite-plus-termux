@@ -149,7 +149,7 @@ section() { # section <title> <entries...>
   printf '```sh\n'
   printf 'curl -fsSL https://raw.githubusercontent.com/%s/main/install.sh | sh\n' "$repo"
   printf '# upgrade later:\n'
-  printf 'pkg upgrade %s        # apt/pkg\n' "$PKG_NAME"
+  printf 'apt update && apt install --only-upgrade %s   # apt\n' "$PKG_NAME"
   printf 'pacman -Syu %s        # termux-pacman\n' "$PKG_NAME"
   printf '```\n\n'
 
