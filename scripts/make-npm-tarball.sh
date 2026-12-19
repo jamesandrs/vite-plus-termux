@@ -91,6 +91,10 @@ pkg = json.load(open(path))
 pkg["name"] = "@jamesandrs/vite-plus-termux"
 pkg["version"] = f"{ver}-termux.{pkgrel}"
 pkg.setdefault("publishConfig", {})["access"] = "public"
+# Provenance validation: npm rejects --provenance when
+# repository.url does not match the publishing workflow repo.
+# Upstream tarball points at voidzero-dev/vite-plus.
+pkg["repository"] = {"type": "git", "url": "git+https://github.com/jamesandrs/vite-plus-termux.git"}
 json.dump(pkg, open(path, "w"), indent=2)
 open(path, "a").write("\n")
 PYEOF
