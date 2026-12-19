@@ -1,0 +1,53 @@
+diff --git a/crates/fspy/src/lib.rs b/crates/fspy/src/lib.rs
+--- a/crates/fspy/src/lib.rs
++++ b/crates/fspy/src/lib.rs
+@@ -3,9 +3,13 @@
+ mod ipc;
+ 
+-#[cfg(any(target_os = "linux", target_os = "android"))]
++#[cfg(target_os = "linux")]
+ #[path = "./linux/mod.rs"]
+ mod os_impl;
+ 
++#[cfg(target_os = "android")]
++#[path = "./android/mod.rs"]
++mod os_impl;
++
+ #[cfg(target_os = "macos")]
+ #[path = "./macos/mod.rs"]
+ mod os_impl;
+diff --git a/crates/fspy/src/android/mod.rs b/crates/fspy/src/android/mod.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/fspy/src/android/mod.rs
+@@ -0,0 +1,30 @@
++// Termux/Android: no fspy preload (seccomp/SIGSYS launcher is Linux/glibc
++// oriented and Android apps cannot ptrace/seccomp-trap children the same
++// way). Commands run untracked; vite-task caching simply sees no accesses.
++use std::io;
++
++use tokio::process::Child;
++
++use crate::{Command, Tracker, error::SpawnError};
++
++pub fn is_traced_by_outer_fspy() -> bool {
++    false
++}
++
++#[derive(Debug)]
++pub struct SpyImpl;
++
++impl SpyImpl {
++    pub fn init() -> io::Result<Self> {
++        Ok(Self)
++    }
++
++    pub(crate) fn spawn(&self, command: Command) -> Result<(Child, Tracker), SpawnError> {
++        let tracker = Tracker::new().map_err(SpawnError::ChannelCreation)?;
++        let child = command
++            .into_tokio_command()
++            .spawn()
++            .map_err(SpawnError::OsSpawn)?;
++        Ok((child, tracker))
++    }
++}

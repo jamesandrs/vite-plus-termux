@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: vp/cli upstream
+    url: https://github.com/vp/cli/issues
+    about: Bugs in the Vite+ itself (not Termux-specific) belong upstream.

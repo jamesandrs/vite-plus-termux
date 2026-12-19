@@ -1,0 +1,24 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index a2898da..7983415 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -467,6 +467,19 @@ string_wizard = { path = "./rolldown/crates/string_wizard", features = ["serde"]
+ # vt_str = { path = "../vite-task/crates/vt_str" }
+ # vt_workspace = { path = "../vite-task/crates/vt_workspace" }
+ 
++[patch."https://github.com/voidzero-dev/vite-task.git"]
++fspy = { path = "../vite-task-patched/crates/fspy" }
++vt = { path = "../vite-task-patched/crates/vt" }
++vt_casefold = { path = "../vite-task-patched/crates/vt_casefold" }
++vt_path = { path = "../vite-task-patched/crates/vt_path" }
++vt_powershell = { path = "../vite-task-patched/crates/vt_powershell" }
++vt_pty_terminal_test = { path = "../vite-task-patched/crates/vt_pty_terminal_test" }
++vt_pty_terminal_test_client = { path = "../vite-task-patched/crates/vt_pty_terminal_test_client" }
++vt_select = { path = "../vite-task-patched/crates/vt_select" }
++vt_snapshot_test = { path = "../vite-task-patched/crates/vt_snapshot_test" }
++vt_str = { path = "../vite-task-patched/crates/vt_str" }
++vt_workspace = { path = "../vite-task-patched/crates/vt_workspace" }
++
+ [profile.dev]
+ # Disabling debug info speeds up local and CI builds,
+ # and we don't rely on it for debugging that much.

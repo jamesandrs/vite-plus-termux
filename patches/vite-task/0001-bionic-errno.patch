@@ -1,0 +1,46 @@
+diff --git a/crates/vt_materialized_artifact/src/lib.rs b/crates/vt_materialized_artifact/src/lib.rs
+index 65fb76b..8660a0b 100644
+--- a/crates/vt_materialized_artifact/src/lib.rs
++++ b/crates/vt_materialized_artifact/src/lib.rs
+@@ -349,7 +349,7 @@ mod tests {
+                     libc::close(write_end);
+                     let mut byte = 0_u8;
+                     while libc::read(read_end, (&raw mut byte).cast(), 1) < 0
+-                        && *libc::__errno_location() == libc::EINTR
++                        && *errno_ptr() == libc::EINTR
+                     {}
+                     libc::_exit(0);
+                 }
+@@ -371,3 +371,9 @@ mod tests {
+         assert!(status.unwrap().success());
+     }
+ }
++
++// Termux/Android: bionic exposes __errno() instead of glibc __errno_location().
++#[cfg(target_os = "android")]
++unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno() } }
++#[cfg(not(target_os = "android"))]
++unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno_location() } }
+diff --git a/crates/vt_materialized_artifact/src/linux.rs b/crates/vt_materialized_artifact/src/linux.rs
+index ad86a55..a2ff423 100644
+--- a/crates/vt_materialized_artifact/src/linux.rs
++++ b/crates/vt_materialized_artifact/src/linux.rs
+@@ -57,7 +57,7 @@ pub fn write_in_child(path: &Path, content: &[u8], while_writing: fn()) -> io::R
+             let errno = write_file(&c_path, content);
+             let bytes = errno.to_ne_bytes();
+             while libc::write(status_write.as_raw_fd(), bytes.as_ptr().cast(), bytes.len()) < 0
+-                && *libc::__errno_location() == libc::EINTR
++                && *errno_ptr() == libc::EINTR
+             {}
+             libc::_exit(0)
+         }
+@@ -152,3 +152,9 @@ unsafe fn write_file(path: &CString, content: &[u8]) -> libc::c_int {
+     }
+     0
+ }
++
++// Termux/Android: bionic exposes __errno() instead of glibc __errno_location().
++#[cfg(target_os = "android")]
++unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno() } }
++#[cfg(not(target_os = "android"))]
++unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno_location() } }
