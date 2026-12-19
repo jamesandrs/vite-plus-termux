@@ -33,7 +33,7 @@ cat > "$site_dir/index.html" <<EOF
 </head>
 <body>
 <h1>vite-plus-termux</h1>
-<p>Vite+ (<code>vp</code>) for Termux on Android arm64 — native bionic
+<p><a href="https://github.com/voidzero-dev/vite-plus">Vite+</a> (<code>vp</code>) for Termux on Android arm64 — native bionic
 build, apt and termux-pacman packages, auto-updates with upstream.
 Current release: <strong>${version}-termux.${pkgrel}</strong>.</p>
 <h2>Install</h2>

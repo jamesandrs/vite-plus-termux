@@ -11,12 +11,12 @@ nothing below marked "untested" has been observed on a phone yet.
 | Area | State | Notes |
 |---|---|---|
 | `vp` binary compile (android) | ✅ CI | cfg sed only; bionic PIE |
-| napi binding compile (rolldown+oxc-node) | ✅ CI | mimalloc needs wrapper cmake toolchain (ANDROID_ABI as cmake var, not env) |
+| napi binding compile ([rolldown](https://github.com/rolldown/rolldown)+[oxc-node](https://github.com/oxc-project/oxc-node)) | ✅ CI | mimalloc needs wrapper cmake toolchain (ANDROID_ABI as cmake var, not env) |
 | `vt_client_napi` addon | ✅ CI | built for android, fed via `VITE_TASK_PREBUILT_DIR`; stable Rust after artifact-key strip |
 | bionic errno | ✅ patched | `__errno()` vs `__errno_location()` |
-| fspy file-access tracking | ⚠️ stubbed | seccomp/SIGSYS preload cannot work for Android apps; commands run untracked, vite-task cache sees no accesses (misses, not wrong hits). `vp run` caching effectiveness untested |
+| fspy file-access tracking | ⚠️ stubbed | seccomp/SIGSYS preload cannot work for Android apps; commands run untracked, [vite-task](https://github.com/voidzero-dev/vite-task) cache sees no accesses (misses, not wrong hits). `vp run` caching effectiveness untested |
 | Binding loader | ✅ upstream-ready | `binding/index.cjs` already tries `./vite-plus.android-arm64.node`; tarball injection needs no loader patch. Version must match package exactly |
-| Rolldown native binding | ⚠️ dep added | tarball adds `@rolldown/binding-android-arm64@<ROLLDOWN_VERSION>` optionalDependency; that binding exists upstream (SIGILL fix in rolldown 1.2.4) |
+| [Rolldown](https://github.com/rolldown/rolldown) native binding | ⚠️ dep added | tarball adds `@rolldown/binding-android-arm64@<ROLLDOWN_VERSION>` optionalDependency; that binding exists upstream (SIGILL fix in rolldown 1.2.4) |
 | `vp` Node/package-manager management | ❓ untested | `vp env`/`vp install` may try to download glibc Node/pnpm builds or write outside Termux paths. Use Termux `nodejs` until observed |
 | `vp dev`/`vp build` in a real project | ❓ untested | the whole point; device checklist below |
 | `vp check` (oxlint/oxfmt/tsgolint) | ❓ untested | oxlint/oxfmt ship android-arm64 bindings; tsgolint vendoring unknown |

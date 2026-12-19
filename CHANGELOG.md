@@ -1,7 +1,7 @@
 # Changelog
 
 All notable vite-plus-termux releases. Versions track upstream
-vite-plus; `-termux.<n>` is the packaging revision.
+[vite-plus](https://github.com/voidzero-dev/vite-plus); `-termux.<n>` is the packaging revision.
 
 ## Unreleased
 

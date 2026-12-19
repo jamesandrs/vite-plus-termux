@@ -1,6 +1,6 @@
 # Architecture
 
-vite-plus-termux is a patch + build overlay, not a fork: no upstream
+vite-plus-termux is a patch + build overlay on [vite-plus](https://github.com/voidzero-dev/vite-plus), not a fork: no upstream
 source is vendored. The build fetches four pinned trees
 (`scripts/lib/pins.sh`), applies the Termux transforms
 (`patches/README.md`), cross-compiles, verifies, and packages.
@@ -9,10 +9,10 @@ source is vendored. The build fetches four pinned trees
 
 | Tree | Pin source | Role |
 |---|---|---|
-| `build/vite-plus` | release tag `v1.11.1` | `vp_global_cli` (the `vp` binary) + `vite-plus-cli` napi binding |
-| `build/vite-plus/rolldown` | upstream `packages/tools/.upstream-versions.json` | path dependency of the binding (`rolldown` feature) |
-| `build/vite-plus/oxc-node` | same | path dependency of the binding (`oxc-node` feature) |
-| `build/vite-task-patched` | upstream `Cargo.lock` git rev (prebuilt-* tag) | `fspy`/`vt*` git dependencies, patched for android via `[patch]` |
+| `build/vite-plus` ([vite-plus](https://github.com/voidzero-dev/vite-plus)) | release tag `v1.11.1` | `vp_global_cli` (the `vp` binary) + `vite-plus-cli` napi binding |
+| `build/vite-plus/rolldown` ([rolldown](https://github.com/rolldown/rolldown)) | upstream `packages/tools/.upstream-versions.json` | path dependency of the binding (`rolldown` feature) |
+| `build/vite-plus/oxc-node` ([oxc-node](https://github.com/oxc-project/oxc-node)) | same | path dependency of the binding (`oxc-node` feature) |
+| `build/vite-task-patched` ([vite-task](https://github.com/voidzero-dev/vite-task)) | upstream `Cargo.lock` git rev (prebuilt-* tag) | `fspy`/`vt*` git dependencies, patched for android via `[patch]` |
 
 The `vite` checkout upstream's `sync-remote` also fetches is not
 needed for the cargo build. Note the build is not `--locked`: the
@@ -44,7 +44,7 @@ needed for the cargo build. Note the build is not `--locked`: the
    `vite-plus-<ver>-termux.tgz` release asset + scoped
    `jamesandrs-vite-plus-termux-<ver>-termux.<n>.tgz` for npm),
    `SHA256SUMS`. All archives validated before shipping.
-6. **Distribute** like omp-termux: flat apt + pacman repo indices
+6. **Distribute** like [omp-termux](https://github.com/jamesandrs/omp-termux): flat apt + pacman repo indices
    (`make-repos.sh`) ship as GitHub Release assets next to the
    packages; clients point at `releases/latest/download`. Unsigned
    repos; integrity from HTTPS + index hashes. GitHub Pages hosts

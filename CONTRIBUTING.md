@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping Vite+ run on Termux. House rules keep this repo
+Thanks for helping [Vite+](https://github.com/voidzero-dev/vite-plus) run on Termux. House rules keep this repo
 sane and the maintainer's GitHub Actions budget intact:
 
 - **One target**: Android arm64 (bionic, API >= 28). Distribution is

@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Termux-only overlay for Vite+ (`vp`), modeled on omp-termux /
-laravel-cli-termux. Read `docs/architecture.md` and
+Termux-only overlay for [Vite+](https://github.com/voidzero-dev/vite-plus) (`vp`), modeled on [omp-termux](https://github.com/jamesandrs/omp-termux) /
+[laravel-cli-termux](https://github.com/jamesandrs/laravel-cli-termux). Read `docs/architecture.md` and
 `docs/porting-notes.md` before changing the build.
 
 ## Rules

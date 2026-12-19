@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/@jamesandrs/vite-plus-termux)](https://www.npmjs.com/package/@jamesandrs/vite-plus-termux)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Vite+](https://viteplus.dev) (`vp` — dev server, build, test, lint,
+[Vite+](https://github.com/voidzero-dev/vite-plus) ([viteplus.dev](https://viteplus.dev), `vp` — dev server, build, test, lint,
 format, package management in one CLI) for **Termux on Android
 arm64** — a native bionic build, modeled on
 [omp-termux](https://github.com/jamesandrs/omp-termux) and
@@ -20,7 +20,7 @@ Error: Cannot find module './vite-plus.android-arm64.node'
 
 The binding loader already knows the `android-arm64` filename —
 upstream just never builds it. This repo is a patch + build overlay:
-it fetches pinned vite-plus/rolldown/oxc-node/vite-task trees,
+it fetches pinned [vite-plus](https://github.com/voidzero-dev/vite-plus)/[rolldown](https://github.com/rolldown/rolldown)/[oxc-node](https://github.com/oxc-project/oxc-node)/[vite-task](https://github.com/voidzero-dev/vite-task) trees,
 applies a small Termux transform series, and cross-compiles for
 `aarch64-linux-android` with the Android NDK.
 
@@ -169,5 +169,5 @@ See `docs/architecture.md` (build graph, why four pinned trees) and
 
 ## License
 
-MIT. Vite+ itself is MIT-licensed by VoidZero Inc.; binaries built
-by this project contain Vite+, Rolldown, Oxc and vite-task code.
+MIT. [Vite+](https://github.com/voidzero-dev/vite-plus) itself is MIT-licensed by VoidZero Inc.; binaries built
+by this project contain [Vite+](https://github.com/voidzero-dev/vite-plus), [Rolldown](https://github.com/rolldown/rolldown), [Oxc](https://github.com/oxc-project/oxc) and [vite-task](https://github.com/voidzero-dev/vite-task) code.
