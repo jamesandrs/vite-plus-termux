@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -111,7 +111,7 @@ jobs:
       # restore keeps the newest cache; GitHub evicts old ones LRU.
       - name: Restore cargo registry + build cache
         if: steps.decide.outputs.build == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry
@@ -132,7 +132,7 @@ jobs:
 
       - name: Save cargo registry + build cache (even on failure)
         if: always() && steps.decide.outputs.build == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.cargo/registry
@@ -154,7 +154,7 @@ jobs:
 
       - name: Upload artifacts
         if: steps.decide.outputs.build == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vite-plus-termux-${{ env.VITE_PLUS_VERSION }}-aarch64
           path: dist/
@@ -162,7 +162,7 @@ jobs:
 
       - name: Publish GitHub release (tag / scheduled auto-release)
         if: steps.decide.outputs.build == 'true' && steps.decide.outputs.release == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VITE_PLUS_VERSION }}-termux.${{ env.PKGREL }}
           name: vite-plus ${{ env.VITE_PLUS_VERSION }} for Termux (termux.${{ env.PKGREL }})
