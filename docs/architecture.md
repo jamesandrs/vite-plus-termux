@@ -68,7 +68,8 @@ needed for the cargo build. Note the build is not `--locked`: the
   `v<ver>-termux.1`, commits the bump. Sub-checkout pins
   (rolldown/oxc-node/vite-task) and `ROLLDOWN_VERSION` are NOT
   auto-bumped — if upstream moved them, the build fails loud and
-  files an issue instead of publishing; a human rebases the pins.
+  fails the run instead of publishing (no issue opened); a human rebases
+  the pins.
   Unchanged upstream exits before building.
 
 Commits never trigger builds (Actions budget). Cargo registry +

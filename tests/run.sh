@@ -109,5 +109,13 @@ else
   echo "skip make-apt-repo (no dpkg-deb)"
 fi
 
+# release-notes.sh generates categorized notes (no network).
+notes_tmp="$(mktemp -d)"
+mkdir -p "$notes_tmp/dist"
+echo dummy >"$notes_tmp/dist/SHA256SUMS"
+check "release-notes.sh generates categorized notes" bash -c \
+  "RELEASE_TAG=v0.0.0-termux.1 VERSION=0.0.0 PKGREL=1 PRODUCT=vite-plus PKG_NAME=vite-plus UPSTREAM_NAME=vite-plus UPSTREAM_REPO=voidzero-dev/vite-plus DIST_DIR='$notes_tmp/dist' OUTPUT='$notes_tmp/notes.md' bash '$ROOT_DIR/scripts/release-notes.sh' >/dev/null && grep -q \"What's changed\" '$notes_tmp/notes.md' && grep -q 'Upstream updated' '$notes_tmp/notes.md' && grep -q '## Install' '$notes_tmp/notes.md' && grep -q '## Assets' '$notes_tmp/notes.md'"
+rm -rf "$notes_tmp"
+
 [[ $fail -eq 0 ]] && echo "all tests passed" || echo "some tests FAILED"
 exit $fail

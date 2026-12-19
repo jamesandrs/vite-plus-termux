@@ -3,6 +3,17 @@
 All notable vite-plus-termux releases. Versions track upstream
 vite-plus; `-termux.<n>` is the packaging revision.
 
+## Unreleased
+
+- CI/release workflow overhaul: plan → build → publish jobs (only the
+  publish job holds a write token; the build job that runs upstream
+  code is read-only), actions pinned to commit SHAs with Dependabot
+  updates, categorized release notes (Added/Fixed/Changed/… from
+  commit subjects, upstream update, install commands, asset table),
+  tag↔pins consistency check, and idempotent release publishing.
+  A failed build no longer opens an issue — the log tail lands in the
+  run summary and `build.log` is uploaded as an artifact.
+
 ## 1.11.1-termux.1 — unreleased
 
 Initial release preparation.
