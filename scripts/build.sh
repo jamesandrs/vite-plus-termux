@@ -20,6 +20,11 @@ source "$(dirname "$0")/lib/common.sh"
 "$ROOT_DIR/scripts/apply-patches.sh"
 
 require_cmd cargo
+# vite-task's rust-toolchain.toml pins nightly; without this override
+# cargo auto-installs it and the android target is missing there
+# (CI run 50483975665: E0463 can't find crate for core). Pin every
+# cargo invocation to the stable toolchain from pins.sh.
+export RUSTUP_TOOLCHAIN="$RUST_VERSION"
 NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 [[ -n "$NDK_HOME" && -d "$NDK_HOME" ]] || die "set ANDROID_NDK_HOME to an Android NDK ($NDK_VERSION) install"
 TOOLCHAIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
