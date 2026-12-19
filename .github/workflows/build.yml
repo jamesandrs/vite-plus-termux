@@ -4,203 +4,342 @@
 name: Build vite-plus-termux
 
 # Triggers:
-# - workflow_dispatch: manual build (artifact only, no release)
+# - workflow_dispatch: manual build (artifact only, unless
+#   publish_release is checked)
 # - push tag v*-termux.*: build + GitHub release (repo indices as assets)
 # - schedule (daily): check voidzero-dev/vite-plus for a newer release; if one
-#   exists, bump pins, build, release v<ver>-termux.1, publish the
-#   apt+pacman repo indices as release assets, and commit the pins bump
-#   back to main. If upstream is unchanged
-#   the run exits before building (saves Actions minutes).
+#   exists, bump pins, build, commit the pins bump to main, then release
+#   v<ver>-termux.1 from that commit with apt+pacman repo indices as
+#   release assets. If upstream is unchanged the run exits in the plan
+#   job before building (saves Actions minutes).
 # Commits to main never trigger builds.
+#
+# Jobs: plan (read-only) -> build (read-only; runs upstream code, so no
+# write token is present) -> publish (the only job with contents:write).
+# A failed build never opens an issue: the log tail goes to the run
+# summary and build.log is uploaded as a short-lived artifact.
+# No actions/cache: cargo target caches ate gigabytes of cache storage
+# per repo; builds compile cold instead.
+# Actions are pinned to commit SHAs; Dependabot proposes updates.
 on:
   push:
     tags: ["v*-termux.*"]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub release from this build"
+        type: boolean
+        default: false
   schedule:
     - cron: "23 4 * * *" # daily 04:23 UTC (staggered from omp/laravel-cli-termux)
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
   group: vite-plus-termux-build
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
 jobs:
-  build:
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      release: ${{ steps.decide.outputs.release }}
+      current: ${{ steps.upstream.outputs.current }}
+      latest: ${{ steps.upstream.outputs.latest }}
+      commit: ${{ steps.upstream.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      # Snapshot/mass commits do not preserve executable bits; restore them
-      # before invoking any script directly.
+      # Snapshot/mass commits do not preserve executable bits; restore
+      # them before invoking any script directly.
       - name: Restore executable bits
         run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
 
-      - name: Check upstream for a newer voidzero-dev/vite-plus release (scheduled runs)
+      - name: Check upstream for a newer vite-plus release (scheduled runs)
         id: upstream
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-upstream.sh
 
-      - name: Decide whether to build
+      - name: Decide whether to build and release
         id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          UPDATE_AVAILABLE: ${{ steps.upstream.outputs.update_available }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && \
-             [ "${{ steps.upstream.outputs.update_available }}" != "true" ]; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream unchanged; skipping build."
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+          build=true
+          release=false
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            if [ "$UPDATE_AVAILABLE" != "true" ]; then
+              build=false
+              echo "Upstream unchanged; skipping build."
+              echo "### ⏭️ Upstream unchanged — nothing to build" >> "$GITHUB_STEP_SUMMARY"
+            else
+              release=true
+            fi
+          elif [ "$REF_TYPE" = "tag" ]; then
+            release=true
+          elif [ "$PUBLISH_RELEASE" = "true" ]; then
+            release=true
           fi
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.ref_type }}" = "tag" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build + package
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.pins.outputs.version }}
+      pkgrel: ${{ steps.pins.outputs.pkgrel }}
+      release_tag: ${{ steps.pins.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore executable bits
+        run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
 
       - name: Bump pins to the new upstream release (scheduled runs)
-        if: steps.decide.outputs.build == 'true' && github.event_name == 'schedule'
+        if: github.event_name == 'schedule'
         env:
-          NEW_VERSION: ${{ steps.upstream.outputs.latest }}
-          NEW_COMMIT: ${{ steps.upstream.outputs.commit }}
+          NEW_VERSION: ${{ needs.plan.outputs.latest }}
+          NEW_COMMIT: ${{ needs.plan.outputs.commit }}
         run: |
           set -euo pipefail
+          [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad upstream version: $NEW_VERSION"; exit 1; }
+          [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad upstream commit: $NEW_COMMIT"; exit 1; }
           sed -i -E "s/VITE_PLUS_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/VITE_PLUS_VERSION:-$NEW_VERSION/" scripts/lib/pins.sh
           sed -i -E "s/VITE_PLUS_COMMIT:-[0-9a-f]{40}/VITE_PLUS_COMMIT:-$NEW_COMMIT/" scripts/lib/pins.sh
           sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-1/" scripts/lib/pins.sh
           grep -E 'VITE_PLUS_VERSION|VITE_PLUS_COMMIT|PKGREL' scripts/lib/pins.sh
 
       - name: Load pins
-        if: steps.decide.outputs.build == 'true'
+        id: pins
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -a; . scripts/lib/pins.sh; set +a
+          release_tag="v${VITE_PLUS_VERSION}-termux.${PKGREL}"
+          # A tag must release exactly the version the pins describe.
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "$release_tag" ]; then
+            echo "::error::tag $REF_NAME does not match pins ($release_tag); bump scripts/lib/pins.sh or retag"
+            exit 1
+          fi
           {
             echo "VITE_PLUS_VERSION=$VITE_PLUS_VERSION"
+            echo "VITE_PLUS_COMMIT=$VITE_PLUS_COMMIT"
             echo "RUST_VERSION=$RUST_VERSION"
             echo "NDK_VERSION=$NDK_VERSION"
             echo "ANDROID_API=$ANDROID_API"
             echo "PKGREL=$PKGREL"
+            echo "RELEASE_TAG=$release_tag"
           } >> "$GITHUB_ENV"
+          {
+            echo "version=$VITE_PLUS_VERSION"
+            echo "pkgrel=$PKGREL"
+            echo "release_tag=$release_tag"
+          } >> "$GITHUB_OUTPUT"
 
-      # Upstream rust-toolchain.toml pins the channel; pre-install it with
-      # the Android target. If upstream bumps the channel, rustup fetches
-      # the new one during the build step.
+      # Cheap gate first: repo tests catch script/packaging breakage
+      # before the expensive cross-compile starts.
+      - name: Run repo tests
+        run: ./tests/run.sh
+
+      # Upstream rust-toolchain.toml pins the channel; pre-install it
+      # with the Android target. If upstream bumps the channel, rustup
+      # fetches the new one during the build step.
       - name: Install Rust (pinned, Android target)
-        if: steps.decide.outputs.build == 'true'
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
           rustc +"$RUST_VERSION" --version
 
       - name: Install Android NDK
-        if: steps.decide.outputs.build == 'true'
-        uses: nttld/setup-ndk@v1
+        uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
         with:
           ndk-version: ${{ env.NDK_VERSION }}
           add-to-path: false
 
-      # Restore/save split with save-always: the combined actions/cache
-      # step only saves on job success. Unique key per run + prefix
-      # restore keeps the newest cache; GitHub evicts old ones LRU.
-      - name: Restore cargo registry + build cache
-        if: steps.decide.outputs.build == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            build/vite-plus/target
-            build/vite-task-patched/target
-          key: cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-${{ github.run_id }}
-          restore-keys: |
-            cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-
-            cargo-android-
-
       - name: Build (fetch, patch, cross-compile, verify)
-        if: steps.decide.outputs.build == 'true'
         run: |
-          set -o pipefail
           export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
           ./scripts/build.sh 2>&1 | tee build.log
 
-      - name: Save cargo registry + build cache (even on failure)
-        if: always() && steps.decide.outputs.build == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            build/vite-plus/target
-            build/vite-task-patched/target
-          key: cargo-android-${{ hashFiles('scripts/lib/pins.sh') }}-${{ github.run_id }}
-
       - name: Package (.deb + pacman pkg + npm tarball + checksums)
-        if: steps.decide.outputs.build == 'true'
         run: ./scripts/package.sh
 
       # Flat apt + pacman repo indices into dist/, shipped as release
       # assets next to the packages and served via
-      # releases/latest/download (same layout as omp-termux).
+      # releases/latest/download (packages exceed GitHub's 100 MB git
+      # file limit, so gh-pages hosting is impossible).
       - name: Generate repo indices (apt flat + pacman db)
-        if: steps.decide.outputs.build == 'true'
         run: ./scripts/make-repos.sh dist
 
+      # Categorized notes (Added/Fixed/Changed/... from commit subjects
+      # since the previous tag + upstream update + install + assets).
+      # GitHub's generated notes only list merged PRs, which direct
+      # commits to main never produce.
+      - name: Generate release notes
+        env:
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          VERSION: ${{ env.VITE_PLUS_VERSION }}
+          PKGREL: ${{ env.PKGREL }}
+          PRODUCT: vite-plus
+          PKG_NAME: vite-plus
+          UPSTREAM_NAME: vite-plus
+          UPSTREAM_REPO: voidzero-dev/vite-plus
+          UPSTREAM_COMMIT: ${{ env.VITE_PLUS_COMMIT }}
+          UPSTREAM_PREVIOUS_VERSION: ${{ needs.plan.outputs.current }}
+          DIST_DIR: dist
+          OUTPUT: release-notes.md
+        run: ./scripts/release-notes.sh
+
+      - name: Summarize build
+        run: |
+          {
+            echo "### ✅ vite-plus ${VITE_PLUS_VERSION} (termux.${PKGREL})"
+            echo
+            echo "| Asset | Size |"
+            echo "| --- | ---: |"
+            for f in dist/*; do
+              echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Stage a single bundle directory so the artifact layout is
+      # deterministic: dist/* + release-notes.md at the artifact root.
+      - name: Stage artifact bundle
+        run: |
+          mkdir -p bundle
+          cp -r dist bundle/dist
+          cp release-notes.md bundle/release-notes.md
+
       - name: Upload artifacts
-        if: steps.decide.outputs.build == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vite-plus-termux-${{ env.VITE_PLUS_VERSION }}-aarch64
-          path: dist/
-          retention-days: 30
+          path: bundle/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
-      - name: Publish GitHub release (tag / scheduled auto-release)
-        if: steps.decide.outputs.build == 'true' && steps.decide.outputs.release == 'true'
-        uses: softprops/action-gh-release@v2
+      # Failure diagnostics without opening an issue: log tail in the
+      # run summary, full log as a short-lived artifact.
+      - name: Summarize failure
+        if: failure()
+        run: |
+          {
+            echo "### ❌ Build failed"
+            echo
+            echo '```'
+            tail -n 60 build.log 2>/dev/null || echo "(no build.log — failure before the build step)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          tag_name: v${{ env.VITE_PLUS_VERSION }}-termux.${{ env.PKGREL }}
-          name: vite-plus ${{ env.VITE_PLUS_VERSION }} for Termux (termux.${{ env.PKGREL }})
-          files: dist/*
-          generate_release_notes: true
+          name: build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
-      - name: Commit pins bump back to main (scheduled runs)
-        if: steps.decide.outputs.build == 'true' && github.event_name == 'schedule'
+  publish:
+    name: Publish release
+    needs: [plan, build]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Scheduled runs commit the pins bump to main first, so the
+          # release tag points at a tree whose pins match the assets.
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
+          fetch-depth: 0
+
+      - name: Restore executable bits
+        run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
+
+      - name: Commit pins bump to main (scheduled runs)
+        id: pins_commit
+        if: github.event_name == 'schedule'
+        env:
+          NEW_VERSION: ${{ needs.plan.outputs.latest }}
+          NEW_COMMIT: ${{ needs.plan.outputs.commit }}
         run: |
           set -euo pipefail
+          [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad upstream version: $NEW_VERSION"; exit 1; }
+          [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad upstream commit: $NEW_COMMIT"; exit 1; }
+          sed -i -E "s/VITE_PLUS_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/VITE_PLUS_VERSION:-$NEW_VERSION/" scripts/lib/pins.sh
+          sed -i -E "s/VITE_PLUS_COMMIT:-[0-9a-f]{40}/VITE_PLUS_COMMIT:-$NEW_COMMIT/" scripts/lib/pins.sh
+          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-1/" scripts/lib/pins.sh
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/lib/pins.sh
           if git diff --cached --quiet; then
             echo "pins unchanged."
           else
-            git commit -q -m "chore: bump vite-plus to ${VITE_PLUS_VERSION} (auto-release)"
-            git push origin HEAD:main
+            git commit -q -m "chore: bump vite-plus to ${NEW_VERSION} (auto-release)"
+            # main may have moved during the build; rebase once, retry.
+            git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
           fi
+          echo "target_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # Diagnostic-first: a red build files an issue with the log tail so
-      # failures are readable without downloading artifacts. This is also
-      # how a scheduled auto-release that hits patch drift surfaces:
-      # issue filed, no release published, pins not committed.
-      - name: File failure issue
-        if: failure() && steps.decide.outputs.build == 'true'
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: vite-plus-termux-${{ needs.build.outputs.version }}-aarch64
+          path: artifact
+
+      # Idempotent: a re-run updates the existing release's notes and
+      # assets instead of failing on "release already exists".
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.release_tag }}
+          TITLE: vite-plus ${{ needs.build.outputs.version }} for Termux (termux.${{ needs.build.outputs.pkgrel }})
+          TARGET_SHA: ${{ steps.pins_commit.outputs.target_sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          {
-            echo "Build failed for ${GITHUB_SHA} (${GITHUB_REF}, event: ${GITHUB_EVENT_NAME})."
-            echo
-            echo '```'
-            tail -n 120 build.log 2>/dev/null || echo "(no build.log)"
-            echo '```'
-            echo
-            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } > issue-body.md
-          gh issue create \
-            --title "CI build failure: ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}" \
-            --body-file issue-body.md || true
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifact/dist/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file artifact/release-notes.md
+          elif [ "$EVENT_NAME" = "push" ]; then
+            gh release create "$TAG" artifact/dist/* \
+              --verify-tag --title "$TITLE" --notes-file artifact/release-notes.md
+          else
+            gh release create "$TAG" artifact/dist/* \
+              --target "${TARGET_SHA:-$GITHUB_SHA}" \
+              --title "$TITLE" --notes-file artifact/release-notes.md
+          fi
+          url="$(gh release view "$TAG" --json url --jq .url)"
+          echo "### 🚀 Released [$TAG]($url)" >> "$GITHUB_STEP_SUMMARY"
