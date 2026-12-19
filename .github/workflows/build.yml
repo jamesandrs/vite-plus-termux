@@ -284,6 +284,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write # npm trusted publishing (OIDC, no token secret)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -350,3 +351,17 @@ jobs:
           fi
           url="$(gh release view "$TAG" --json url --jq .url)"
           echo "### 🚀 Released [$TAG]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node LTS (npm publish)
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+
+      # @jamesandrs/vite-plus-termux via trusted publishing; script
+      # skips if the version already exists. First publish is manual
+      # (npm requires the package to exist before OIDC config).
+      - name: Publish to npm
+        run: |
+          chmod +x scripts/publish-npm.sh scripts/lib/*.sh
+          ./scripts/publish-npm.sh artifact/dist/jamesandrs-vite-plus-termux-*.tgz
