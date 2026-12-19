@@ -23,8 +23,11 @@ Termux-only overlay for [Vite+](https://github.com/voidzero-dev/vite-plus) (`vp`
   and packages are disposable; never commit them.
 - **Test locally before pushing**: Actions minutes are the
   maintainer's budget. Verify on the local cross toolchain before
-  committing/pushing; CI confirms, it does not debug. Triggers are
-  manual dispatch, release tags, and a daily upstream check —
+  committing/pushing; CI confirms, it does not debug. Rust gate runs
+  inside the fetched tree (`cd build/vite-plus && cargo check
+  --target aarch64-linux-android`, env from `scripts/build.sh`; no
+  Cargo.toml at repo root). Triggers are manual dispatch, release
+  tags (`v*-termux.*`), and the daily 00:00 UTC upstream check —
   commits never build.
 - **Honest status**: `docs/porting-notes.md` distinguishes
   released from device-verified.
@@ -47,8 +50,12 @@ Termux-only overlay for [Vite+](https://github.com/voidzero-dev/vite-plus) (`vp`
 
 ## Commands
 
+Prereqs: rustup with `RUST_VERSION` pin + `aarch64-linux-android`
+target, NDK `NDK_VERSION` pin with `ANDROID_NDK_HOME` set, Node
+LTS/npm, cmake, `dpkg-deb`/`xz`. Full guide: `CONTRIBUTING.md`.
+
 ```bash
+make test      # shell unit tests (no upstream trees, no network)
 make build     # fetch + patch + cross-compile + verify (needs NDK)
-make package   # .deb + pacman pkg + npm tarballs + SHA256SUMS
-make test      # shell unit tests
+make package   # .deb + pacman pkg + npm tarballs + SHA256SUMS under dist/
 ```

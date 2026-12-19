@@ -120,13 +120,16 @@ verifies SHA-256 against `SHA256SUMS`, and installs it directly.
 
 ## Build from source
 
-Needs Rust (pinned channel, see `scripts/lib/pins.sh`), Android NDK r30 LTS, Node LTS/npm, cmake, make:
+Needs Rust via rustup at the `RUST_VERSION` pin in
+`scripts/lib/pins.sh` with the `aarch64-linux-android` target,
+Android NDK r30 LTS, Node LTS/npm, cmake, make, `dpkg-deb`/`xz`.
+Full guide: `CONTRIBUTING.md`.
 
 ```bash
+make test      # shell unit tests (no upstream trees needed)
 export ANDROID_NDK_HOME=/path/to/android-ndk-r30
 make build     # fetch + patch + cross-compile + verify
 make package   # .deb + pacman pkg + npm tarballs + SHA256SUMS in dist/
-make test      # shell unit tests
 ```
 
 ## Uninstall
