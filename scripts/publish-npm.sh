@@ -43,5 +43,5 @@ view_err="$(npm view "@jamesandrs/vite-plus-termux" version 2>&1 >/dev/null)" ||
 }
 
 log "npm publish $tarball (public, provenance)"
-npm publish "$tarball" --access public --provenance
+npm publish "$tarball" --access public --provenance --tag latest
 log "published @jamesandrs/vite-plus-termux@$version"
