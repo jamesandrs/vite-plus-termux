@@ -23,11 +23,17 @@ require_cmd git
 [[ -d "$SRC_DIR/.git" ]] || die "vite-plus tree missing: $SRC_DIR (run scripts/fetch-upstream.sh)"
 [[ -d "$VITE_TASK_DIR/.git" ]] || die "vite-task tree missing: $VITE_TASK_DIR (run scripts/fetch-upstream.sh)"
 
-sed_android_cfg() { # sed_android_cfg <dir> <label>
-  local dir="$1" label="$2" files
+sed_android_cfg() { # sed_android_cfg <dir> <label> [optional]
+  local dir="$1" label="$2" optional="${3:-}" files
   files="$(grep -rln 'target_os = "linux"' "$dir" --include='*.rs' --include='Cargo.toml' || true)"
   if [[ -z "$files" ]]; then
     # Already transformed (or upstream added android themselves).
+    # Optional dirs (binding src has no OS cfg at the pin — verified
+    # in CI run 50483726203) may legitimately have neither anchor.
+    if [[ "$optional" == "optional" ]]; then
+      log "$label: no linux/android cfg anchors, sed skipped (optional)"
+      return 0
+    fi
     grep -rqs 'target_os = "android"' "$dir" \
       || die "$label: no linux cfg anchors and no android cfg — anchor drift?"
     log "$label: android cfg already present, sed skipped"
@@ -40,7 +46,7 @@ sed_android_cfg() { # sed_android_cfg <dir> <label>
 }
 
 sed_android_cfg "$SRC_DIR/crates" "vite-plus crates"
-sed_android_cfg "$SRC_DIR/packages/cli/binding/src" "vite-plus binding"
+sed_android_cfg "$SRC_DIR/packages/cli/binding/src" "vite-plus binding" optional
 # vite-plus workspace Cargo.toml target-scoped dep blocks, if any.
 if grep -q 'target_os = "linux"' "$SRC_DIR/Cargo.toml"; then
   sed -i 's/target_os = "linux"/any(target_os = "linux", target_os = "android")/g' "$SRC_DIR/Cargo.toml"
