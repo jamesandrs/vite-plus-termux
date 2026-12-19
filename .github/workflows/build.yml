@@ -170,6 +170,13 @@ jobs:
       - name: Run repo tests
         run: ./tests/run.sh
 
+      # Node LTS line (currently Node 26 Active LTS); lts/* tracks it.
+      # All JS actions in this workflow also run on an LTS Node runtime.
+      - name: Install Node (LTS)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
       # Upstream rust-toolchain.toml pins the channel; pre-install it
       # with the Android target. If upstream bumps the channel, rustup
       # fetches the new one during the build step.
