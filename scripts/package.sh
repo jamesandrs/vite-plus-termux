@@ -61,7 +61,9 @@ pacman_pkg="$DIST_DIR/${PKG_NAME}-$VITE_PLUS_VERSION-$PKGREL-aarch64.pkg.tar.xz"
 "$ROOT_DIR/scripts/make-npm-tarball.sh"
 tgz="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION-termux.tgz"
 [[ -f "$tgz" ]] || die "npm tarball missing: $tgz"
+scoped_tgz="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION-termux.$PKGREL.tgz"
+[[ -f "$scoped_tgz" ]] || die "scoped npm tarball missing: $scoped_tgz"
 
-(cd "$DIST_DIR" && sha256sum "$(basename "$deb")" "$(basename "$pacman_pkg")" "$(basename "$tgz")" > SHA256SUMS)
+(cd "$DIST_DIR" && sha256sum "$(basename "$deb")" "$(basename "$pacman_pkg")" "$(basename "$tgz")" "$(basename "$scoped_tgz")" > SHA256SUMS)
 log "checksums: $DIST_DIR/SHA256SUMS"
 cat "$DIST_DIR/SHA256SUMS"

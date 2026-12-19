@@ -71,6 +71,8 @@ release ships the upstream npm tarball with
 omits):
 
 ```bash
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@1.11.1-termux.1
+# or the GitHub release tarball (same contents, name vite-plus):
 npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-1.11.1-termux.tgz
 vp dev
 ```

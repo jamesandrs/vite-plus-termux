@@ -28,6 +28,8 @@ phone yet.
 curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 vp --version
 # in a Vite+ project (e.g. a fresh laravel --go app):
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@1.11.1-termux.1
+# or the GitHub release tarball (same contents, name vite-plus):
 npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-1.11.1-termux.tgz
 vp dev        # dev server + HMR on 5173
 vp build      # production build

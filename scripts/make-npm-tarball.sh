@@ -20,6 +20,10 @@ set -euo pipefail
 # android. (That binding exists upstream and is android-ready.)
 #
 # Users:  npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-<ver>-termux.tgz
+# Also emits dist/jamesandrs-vite-plus-termux-<ver>-termux.<pkgrel>.tgz:
+# same contents, package renamed @jamesandrs/vite-plus-termux with
+# version <ver>-termux.<pkgrel>, published to npm (scripts/publish-npm.sh).
+# Projects alias it:  "vite-plus": "npm:@jamesandrs/vite-plus-termux@<ver>-termux.<pkgrel>"
 source "$(dirname "$0")/lib/common.sh"
 
 binding="$ARTIFACT_DIR/vite-plus.android-arm64.node"
@@ -77,3 +81,28 @@ assert pkg['version']=='$VITE_PLUS_VERSION', pkg['version']
 assert pkg['optionalDependencies']['@rolldown/binding-android-arm64']=='$ROLLDOWN_VERSION'
 " || die "repacked tarball package.json validation failed: $out"
 log "npm tarball: $out"
+
+# Scoped npm-registry variant: rename + prerelease version so each
+# termux pkgrel is publishable; contents otherwise identical.
+python3 - "$stage/pkg/package/package.json" "$VITE_PLUS_VERSION" "$PKGREL" <<'PYEOF'
+import json, sys
+path, ver, pkgrel = sys.argv[1], sys.argv[2], sys.argv[3]
+pkg = json.load(open(path))
+pkg["name"] = "@jamesandrs/vite-plus-termux"
+pkg["version"] = f"{ver}-termux.{pkgrel}"
+pkg.setdefault("publishConfig", {})["access"] = "public"
+json.dump(pkg, open(path, "w"), indent=2)
+open(path, "a").write("\n")
+PYEOF
+scoped="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION-termux.$PKGREL.tgz"
+tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$scoped" -C "$stage/pkg" package
+listing="$(tar -tzf "$scoped")"
+grep -qx 'package/binding/vite-plus.android-arm64.node' <<<"$listing" \
+  || die "scoped tarball missing android binding: $scoped"
+tar -xzOf "$scoped" package/package.json | python3 -c "
+import json,sys
+pkg=json.load(sys.stdin)
+assert pkg['name']=='@jamesandrs/vite-plus-termux', pkg['name']
+assert pkg['version']=='$VITE_PLUS_VERSION-termux.$PKGREL', pkg['version']
+" || die "scoped tarball package.json validation failed: $scoped"
+log "npm scoped tarball: $scoped"
