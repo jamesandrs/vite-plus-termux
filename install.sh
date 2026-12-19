@@ -66,7 +66,7 @@ install_apt() {
   printf '==> apt source: %s\n' "$sources_dir/vite-plus-termux.list"
   apt update
   if [ -n "${VITE_PLUS_TERMUX_VERSION:-}" ]; then
-    apt install -y "vite-plus=$VITE_PLUS_TERMUX_VERSION"
+    apt install -y "vite-plus=$VITE_PLUS_TERMUX_VERSION*"
   else
     apt install -y vite-plus
   fi
@@ -89,7 +89,7 @@ install_pacman() {
     printf '==> pacman repo registered in %s\n' "$conf"
   fi
   if [ -n "${VITE_PLUS_TERMUX_VERSION:-}" ]; then
-    pacman -Sy --noconfirm "vite-plus=$VITE_PLUS_TERMUX_VERSION-1"
+    pacman -Sy --noconfirm "vite-plus>=$VITE_PLUS_TERMUX_VERSION"
   else
     pacman -Sy --noconfirm vite-plus
   fi
@@ -99,24 +99,42 @@ install_pacman() {
 install_direct() {
   command -v curl >/dev/null 2>&1 || die "curl is required: apt install curl"
   version="${VITE_PLUS_TERMUX_VERSION:-}"
-  if [ -z "$version" ]; then
+  if [ -n "$version" ]; then
+    tag="v$version"
+  else
     latest_url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
       "https://github.com/$REPO/releases/latest")" \
       || die "could not resolve latest $REPO release (none published yet?)"
     tag="${latest_url##*/}"
     version="${tag#v}"
-    pkgrel="${version##*-termux.}"
-    version="${version%-termux.*}"
-    [ -n "$version" ] && [ "$version" != "$tag" ] && [ -n "$pkgrel" ] \
+    [ -n "$version" ] && [ "$version" != "$tag" ] \
       || die "unexpected release tag: $tag"
   fi
-  pkgrel="${pkgrel:-1}"
-  if have_pacman; then
-    asset="vite-plus-${version}-${pkgrel}-aarch64.pkg.tar.xz"
-  else
-    asset="vite-plus_${version}_aarch64.deb"
-  fi
-  base="https://github.com/$REPO/releases/download/v${version}-termux.${pkgrel}"
+  # Public versions mirror upstream (tag v<x.y.z>, plain asset
+  # names). Pre-rename releases (v<x.y.z>-termux.<n>) carried the
+  # packaging revision in the pacman asset name and, when > 1, the
+  # .deb filename; keep resolving those while one is still latest.
+  case "$version" in
+    *-termux.*)
+      pkgrel="${version##*-termux.}"
+      version="${version%-termux.*}"
+      if have_pacman; then
+        asset="vite-plus-${version}-${pkgrel}-aarch64.pkg.tar.xz"
+      elif [ "$pkgrel" != "1" ]; then
+        asset="vite-plus_${version}-${pkgrel}_aarch64.deb"
+      else
+        asset="vite-plus_${version}_aarch64.deb"
+      fi
+      ;;
+    *)
+      if have_pacman; then
+        asset="vite-plus-${version}-aarch64.pkg.tar.xz"
+      else
+        asset="vite-plus_${version}_aarch64.deb"
+      fi
+      ;;
+  esac
+  base="https://github.com/$REPO/releases/download/$tag"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   printf '==> downloading %s %s\n' "$REPO" "$version"
@@ -146,4 +164,4 @@ esac
 "$PREFIX/bin/vp" --version \
   || die "installed vp failed to run - please report with tools/probe-device.sh output"
 printf 'Project-local vite-plus (with the android binding, version-matched):\n'
-printf '  npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux\n' 
+printf '  npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest\n'

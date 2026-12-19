@@ -38,6 +38,11 @@ NDK_VERSION="${NDK_VERSION:-r30}"
 # (vpr/vpx are argv0-dispatched symlinks to vp, as upstream installs).
 PKG_NAME="vite-plus"
 BIN_NAME="vp"
-PKGREL="${PKGREL:-2}"
+# Internal apt/pacman packaging revision only. Public versions mirror
+# upstream exactly (tag v<VITE_PLUS_VERSION>, npm <VITE_PLUS_VERSION>);
+# PKGREL exists so a packaging respin still upgrades installed
+# packages. 3 (not 1) so the plain 1.11.1 release upgrades the
+# 1.11.1-2 packages shipped as v1.11.1-termux.2 instead of downgrading.
+PKGREL="${PKGREL:-3}"
 MAINTAINER="${MAINTAINER:-jamesandrs}"
 TERMUX_PREFIX="/data/data/com.termux/files/usr"

@@ -44,6 +44,12 @@ check "npm tarball: binding injected" grep -q 'vite-plus.android-arm64.node' "$R
 check "npm tarball: rolldown binding dep" grep -q '@rolldown/binding-android-arm64' "$ROOT_DIR/scripts/make-npm-tarball.sh"
 check "npm scoped package name" grep -q '@jamesandrs/vite-plus-termux' "$ROOT_DIR/scripts/make-npm-tarball.sh"
 check "publish-npm idempotent skip" grep -q 'already on npm' "$ROOT_DIR/scripts/publish-npm.sh"
+# Public versions mirror upstream exactly; guides use @latest.
+check "version naming: npm version is plain upstream" bash -c \
+  "grep -qF 'version=\"\$VITE_PLUS_VERSION\"' '$ROOT_DIR/scripts/publish-npm.sh' && ! grep -q 'termux.\$PKGREL' '$ROOT_DIR/scripts/publish-npm.sh' '$ROOT_DIR/scripts/make-npm-tarball.sh' '$ROOT_DIR/scripts/package.sh'"
+check "readme: local install uses @latest, no pinned version" bash -c \
+  "grep -q 'vite-plus@npm:@jamesandrs/vite-plus-termux@latest' '$ROOT_DIR/README.md' && ! grep -qE 'vite-plus-termux@[0-9]' '$ROOT_DIR/README.md'"
+check "workflow: plain version tag trigger" grep -q 'tags: \["v\[0-9\]\*"\]' "$ROOT_DIR/.github/workflows/build.yml"
 
 # verify-artifact rejects a host (glibc / wrong-arch) binary and junk.
 check "verify rejects /bin/true" bash -c "! '$ROOT_DIR/scripts/verify-artifact.sh' /bin/true"
@@ -62,7 +68,7 @@ check "pages workflow deploys installer only" grep -q 'upload-pages-artifact' "$
 check "ndk pinned to r30 LTS" bash -c "source '$ROOT_DIR/scripts/lib/pins.sh'; [[ \$NDK_VERSION == r30 ]]"
 pages_tmp="$(mktemp -d)"
 check "make-pages-index.sh generates landing page" bash -c \
-  "bash '$ROOT_DIR/scripts/make-pages-index.sh' '$pages_tmp' 0.0.0 1 >/dev/null && grep -q 'jamesandrs.github.io/vite-plus-termux/install.sh' '$pages_tmp/index.html' && grep -q 'releases/latest/download' '$pages_tmp/index.html'"
+  "bash '$ROOT_DIR/scripts/make-pages-index.sh' '$pages_tmp' 0.0.0 1 >/dev/null && grep -q 'jamesandrs.github.io/vite-plus-termux/install.sh' '$pages_tmp/index.html' && grep -q 'releases/latest/download' '$pages_tmp/index.html' && grep -q 'vite-plus-termux@latest' '$pages_tmp/index.html' && grep -q '<strong>0.0.0</strong>' '$pages_tmp/index.html'"
 rm -rf "$pages_tmp"
 check "package.sh validates deb" grep -q 'dpkg-deb --contents' "$ROOT_DIR/scripts/package.sh"
 check "package.sh builds pacman pkg" grep -q 'build-pacman-pkg' "$ROOT_DIR/scripts/package.sh"
@@ -126,7 +132,7 @@ notes_tmp="$(mktemp -d)"
 mkdir -p "$notes_tmp/dist"
 echo dummy >"$notes_tmp/dist/SHA256SUMS"
 check "release-notes.sh generates categorized notes" bash -c \
-  "RELEASE_TAG=v0.0.0-termux.1 VERSION=0.0.0 PKGREL=1 PRODUCT=vite-plus PKG_NAME=vite-plus UPSTREAM_NAME=vite-plus UPSTREAM_REPO=voidzero-dev/vite-plus DIST_DIR='$notes_tmp/dist' OUTPUT='$notes_tmp/notes.md' bash '$ROOT_DIR/scripts/release-notes.sh' >/dev/null && grep -q \"What's changed\" '$notes_tmp/notes.md' && grep -q 'Upstream updated' '$notes_tmp/notes.md' && grep -q '## Install' '$notes_tmp/notes.md' && grep -q '## Assets' '$notes_tmp/notes.md'"
+  "RELEASE_TAG=v0.0.0 VERSION=0.0.0 PKGREL=1 PRODUCT=vite-plus PKG_NAME=vite-plus UPSTREAM_NAME=vite-plus UPSTREAM_REPO=voidzero-dev/vite-plus DIST_DIR='$notes_tmp/dist' OUTPUT='$notes_tmp/notes.md' bash '$ROOT_DIR/scripts/release-notes.sh' >/dev/null && grep -q \"What's changed\" '$notes_tmp/notes.md' && grep -q 'Upstream updated' '$notes_tmp/notes.md' && grep -q '## Install' '$notes_tmp/notes.md' && grep -q '## Assets' '$notes_tmp/notes.md'"
 rm -rf "$notes_tmp"
 
 [[ $fail -eq 0 ]] && echo "all tests passed" || echo "some tests FAILED"

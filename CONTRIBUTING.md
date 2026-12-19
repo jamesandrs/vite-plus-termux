@@ -73,7 +73,7 @@ environment rather than code, `make build` is the authoritative gate.
 - **Test locally before pushing**: Actions minutes are the maintainer's
   budget. Verify on a local cross toolchain before committing; CI
   confirms, it does not debug. Build triggers are manual dispatch,
-  release tags (`v*-termux.*`), and the daily 00:00 UTC upstream
+  release tags (`v*`, mirroring upstream), and the daily 00:00 UTC upstream
   check — commits never build. No `actions/cache` storage; CI
   failures never open issues (log tail in the run summary +
   `build.log` artifact).
@@ -88,9 +88,12 @@ environment rather than code, `make build` is the authoritative gate.
   loud, never publish.
 - **Version lockstep**: global `vp`, the npm package, and the binding
   ship the same upstream version, always — the loader enforces it.
-  The npm version is `<VITE_PLUS_VERSION>-termux.<PKGREL>` and
-  publishes with `--tag latest` via trusted publishing (OIDC, no
-  token; `scripts/publish-npm.sh`).
+  Public versions mirror upstream exactly: tag
+  `v<VITE_PLUS_VERSION>`, npm `@jamesandrs/vite-plus-termux@<VITE_PLUS_VERSION>`
+  (published `--tag latest` via trusted publishing, OIDC, no token;
+  `scripts/publish-npm.sh`). `PKGREL` is only the internal
+  apt/pacman packaging revision. Guides use `@latest`, never a
+  pinned version.
 
 ## Patches and transforms
 
@@ -109,12 +112,16 @@ environment rather than code, `make build` is the authoritative gate.
 
 ## Releases
 
-Tag `v<VITE_PLUS_VERSION>-termux.<PKGREL>` (or let the daily upstream
-check do it). The workflow builds, packages, generates the apt/pacman
-repo indices, publishes the GitHub release (indices + packages +
-tarballs together), then publishes the scoped tarball to npm via
-trusted publishing. Manual dispatch builds an artifact only, unless
-`publish_release` is checked.
+Tag `v<VITE_PLUS_VERSION>` (or let the daily upstream check do it).
+The workflow builds, packages, generates the apt/pacman repo
+indices, publishes the GitHub release (indices + packages + tarballs
+together), then publishes the scoped tarball to npm via trusted
+publishing. Manual dispatch builds an artifact only, unless
+`publish_release` is checked. Packaging respin of the same upstream
+version: bump `PKGREL`, force-move the tag, re-run — release assets
+clobber and apt/pacman upgrade via `PKGREL`, but npm cannot
+republish the same version, so the npm tarball only changes with a
+new upstream version.
 
 ## Bug reports
 

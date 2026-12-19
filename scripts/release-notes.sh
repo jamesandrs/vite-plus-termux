@@ -9,7 +9,7 @@ set -euo pipefail
 # notes would be near-empty; this script is the source instead.
 #
 # Required env:
-#   RELEASE_TAG   e.g. v19.8.3-termux.1
+#   RELEASE_TAG   e.g. v1.11.1 (mirrors upstream version)
 #   VERSION       upstream version, e.g. 19.8.3
 #   PKGREL        packaging revision, e.g. 1
 #   PRODUCT       display name, e.g. omp
@@ -53,9 +53,10 @@ if [[ -z "$previous_tag" ]]; then
   fi
 fi
 
-# Previous upstream version from the previous tag (v<x.y.z>-termux.<n>).
+# Previous upstream version from the previous tag (v<x.y.z>, or the
+# pre-rename v<x.y.z>-termux.<n> form).
 previous_version="${UPSTREAM_PREVIOUS_VERSION:-}"
-if [[ -z "$previous_version" && "$previous_tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-termux\. ]]; then
+if [[ -z "$previous_version" && "$previous_tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-termux\.|$) ]]; then
   previous_version="${BASH_REMATCH[1]}"
 fi
 
@@ -124,7 +125,7 @@ section() { # section <title> <entries...>
     printf ', pinned at [`%s`](https://github.com/%s/commit/%s)' \
       "${UPSTREAM_COMMIT:0:7}" "$UPSTREAM_REPO" "$UPSTREAM_COMMIT"
   fi
-  printf '), packaging revision `termux.%s`.\n\n' "$PKGREL"
+  printf ').\n\n'
 
   section "⚠️ Breaking changes" "${breaking[@]+"${breaking[@]}"}"
   section "✨ Added" "${added[@]+"${added[@]}"}"
@@ -151,6 +152,8 @@ section() { # section <title> <entries...>
   printf '# upgrade later:\n'
   printf 'apt update && apt install --only-upgrade %s   # apt\n' "$PKG_NAME"
   printf 'pacman -Syu %s        # termux-pacman\n' "$PKG_NAME"
+  printf '# project-local half (android binding, version-matched):\n'
+  printf 'npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest\n'
   printf '```\n\n'
 
   if [[ -d "$DIST_DIR" ]]; then

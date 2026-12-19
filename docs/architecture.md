@@ -41,8 +41,10 @@ needed for the cargo build. Note the build is not `--locked`: the
 5. **Package** (`package.sh`): `.deb` + `.pkg.tar.xz` (payload
    `usr/bin/vp` + `vpr`/`vpx` symlinks, runtime dep `nodejs`), npm
    tarballs with the binding injected (`make-npm-tarball.sh`: plain
-   `vite-plus-<ver>-termux.tgz` release asset + scoped
-   `jamesandrs-vite-plus-termux-<ver>-termux.<n>.tgz` for npm),
+   `vite-plus-<ver>.tgz` release asset + scoped
+   `jamesandrs-vite-plus-termux-<ver>.tgz` for npm; public versions
+   mirror upstream exactly, `PKGREL` is internal apt/pacman
+   revision only),
    `SHA256SUMS`. All archives validated before shipping.
 6. **Distribute** like [omp-termux](https://github.com/jamesandrs/omp-termux): flat apt + pacman repo indices
    (`make-repos.sh`) ship as GitHub Release assets next to the
@@ -69,14 +71,14 @@ needed for the cargo build. Note the build is not `--locked`: the
 
 - `workflow_dispatch` — manual build, artifact only (optional
   release publish input).
-- Tag `v<version>-termux.<n>` — build + publish GitHub release +
-  npm publish via trusted publishing (OIDC; prerelease versions use
-  `--tag latest`; first-ever publish was manual, and the publish
-  step skips gracefully until the package exists).
+- Tag `v<version>` — build + publish GitHub release + npm publish
+  via trusted publishing (OIDC, `--tag latest`; first-ever publish
+  was manual, and the publish step skips gracefully until the
+  package exists, or when that version is already on npm).
 - Daily schedule (00:00 UTC) — `scripts/check-upstream.sh` compares the pin
   against the latest vite-plus release; newer upstream bumps
-  `VITE_PLUS_VERSION`/`VITE_PLUS_COMMIT`, builds, releases
-  `v<ver>-termux.1`, commits the bump. Sub-checkout pins
+  `VITE_PLUS_VERSION`/`VITE_PLUS_COMMIT` (and resets `PKGREL` to 1),
+  builds, releases `v<ver>`, commits the bump. Sub-checkout pins
   (rolldown/oxc-node/vite-task) and `ROLLDOWN_VERSION` are NOT
   auto-bumped — if upstream moved them, the build fails loud and
   fails the run instead of publishing (no issue opened); a human rebases

@@ -1,15 +1,22 @@
 # Changelog
 
-All notable vite-plus-termux releases. Versions track upstream
-[vite-plus](https://github.com/voidzero-dev/vite-plus); `-termux.<n>` is the packaging revision.
+All notable vite-plus-termux releases. Versions mirror upstream
+[vite-plus](https://github.com/voidzero-dev/vite-plus) exactly
+(earlier releases used a `-termux.<n>` packaging suffix).
 
 ## Unreleased
 
+- Version naming mirrors upstream exactly: tag `v<ver>`, npm
+  `@jamesandrs/vite-plus-termux@<ver>`, plain tarball/asset names —
+  no `-termux.<n>` suffix. `PKGREL` remains only as the internal
+  apt/pacman packaging revision (3 for the plain 1.11.1 release, so
+  it upgrades the `1.11.1-2` packages). Guides install the local
+  half with `@latest` instead of a pinned version.
 - npm distribution: `@jamesandrs/vite-plus-termux` published to npm
   (first publish manual by the maintainer; trusted publishing via
-  OIDC configured for CI, prerelease versions published with
-  `--tag latest`). Projects alias it as
-  `"vite-plus": "npm:@jamesandrs/vite-plus-termux@<ver>-termux.<n>"`.
+  OIDC configured for CI, published with `--tag latest`). Projects
+  alias it as
+  `"vite-plus": "npm:@jamesandrs/vite-plus-termux@latest"`.
 - CI/release workflow overhaul: plan → build → publish jobs (only the
   publish job holds a write token; the build job that runs upstream
   code is read-only), actions pinned to commit SHAs with Dependabot

@@ -1,10 +1,11 @@
 # Porting notes
 
-Honest status: **released (`v1.11.1-termux.1` live, `.2` in flight),
-not yet device-validated.** CI builds verify the artifacts (`vp`
-bionic PIE ~15 MB, binding aarch64 ELF, zero glibc `DT_NEEDED`) and
-`@jamesandrs/vite-plus-termux@1.11.1-termux.1` is published on npm;
-nothing below marked "untested" has been observed on a phone yet.
+Honest status: **released, not yet device-validated.** Versions
+mirror upstream exactly (tag `v<ver>`, npm
+`@jamesandrs/vite-plus-termux@<ver>` / `@latest`). CI builds verify
+the artifacts (`vp` bionic PIE ~15 MB, binding aarch64 ELF, zero
+glibc `DT_NEEDED`); nothing below marked "untested" has been
+observed on a phone yet.
 
 ## Blocker matrix
 
@@ -28,9 +29,7 @@ nothing below marked "untested" has been observed on a phone yet.
 curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 vp --version
 # in a Vite+ project (e.g. a fresh laravel --go app):
-npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@1.11.1-termux.2
-# or the GitHub release tarball (same contents, name vite-plus):
-npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-1.11.1-termux.tgz
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
 vp dev        # dev server + HMR on 5173
 vp build      # production build
 vp check      # lint/format/typecheck

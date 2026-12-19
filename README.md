@@ -26,10 +26,12 @@ applies a small Termux transform series, and cross-compiles for
 
 ## Status
 
-**Released, device validation pending.** `v1.11.1-termux.1` is live
-(GitHub Release + npm `@jamesandrs/vite-plus-termux`), built and
-verified in CI (`vp` bionic PIE, binding `.node` aarch64 ELF, zero
-glibc `DT_NEEDED`). On-device validation (`vp --version`, a real
+**Released, device validation pending.** Versions mirror upstream
+Vite+ exactly — release `v<x.y.z>` and npm
+`@jamesandrs/vite-plus-termux@<x.y.z>` are upstream `<x.y.z>` with
+Termux packaging, no suffix. Built and verified in CI (`vp` bionic
+PIE, binding `.node` aarch64 ELF, zero glibc `DT_NEEDED`).
+On-device validation (`vp --version`, a real
 project's `vp dev`/`vp build`) has not been reported yet — see
 `docs/porting-notes.md` for the honest list. Notably fspy
 file-access tracking is stubbed (vite-task caching sees no accesses)
@@ -85,9 +87,7 @@ and neither substitutes for the other:
   omits):
 
 ```bash
-npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@1.11.1-termux.2
-# or the GitHub release tarball (same contents, name vite-plus):
-npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-1.11.1-termux.tgz
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
 vp dev
 ```
 
@@ -151,8 +151,8 @@ npm uninstall vite-plus              # per project (local half)
   `npm install` with `"vite-plus": "<version>"` in `package.json`
   will keep fetching the binding-less upstream package.
 - **Version mismatch / binding refuses to load** — global `vp` and
-  local package versions differ. Align both to the same
-  `<version>-termux.<n>` release.
+  local package versions differ. Align both to the same upstream
+  version (global via apt/pacman, local via `@latest` above).
 - **`vite` / `@voidzero-dev/vite-plus-core` errors after swapping
   local vite-plus** — starters pin a core override
   (`"vite": "npm:@voidzero-dev/vite-plus-core@<core>"` plus

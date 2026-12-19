@@ -2,8 +2,11 @@
 set -euo pipefail
 # package.sh — package the built artifacts under $DIST_DIR:
 #   vite-plus_<ver>_aarch64.deb                   (apt)
-#   vite-plus-<ver>-<pkgrel>-aarch64.pkg.tar.xz   (termux-pacman)
-#   vite-plus-<ver>-termux.tgz                    (npm, binding injected)
+#   vite-plus-<ver>-aarch64.pkg.tar.xz            (termux-pacman)
+#   vite-plus-<ver>.tgz                           (npm, binding injected)
+# Asset filenames carry the plain upstream version; PKGREL lives
+# only in the .deb Version / pacman pkgver inside the packages, so
+# installer --direct can derive asset names from the release tag.
 #   SHA256SUMS                                    (all three)
 #
 # Package-manager formats for the global vp/vpr/vpx binaries (runtime
@@ -45,23 +48,24 @@ Description: Vite+ (vp) unified web toolchain, native bionic build for Termux.
  CLI. Zero glibc dependencies; requires Android API >= $ANDROID_API
  (Android 9+). Built from voidzero-dev/vite-plus $VITE_PLUS_VERSION
  by vite-plus-termux. Project-local vite-plus: install the
- vite-plus-$VITE_PLUS_VERSION-termux.tgz release asset with npm.
+ vite-plus-$VITE_PLUS_VERSION.tgz release asset with npm, or alias
+ @jamesandrs/vite-plus-termux@latest from npm.
 EOF2
-deb="$DIST_DIR/${PKG_NAME}_${version_suffix}_aarch64.deb"
+deb="$DIST_DIR/${PKG_NAME}_${VITE_PLUS_VERSION}_aarch64.deb"
 dpkg-deb --build --root-owner-group "$deb_root" "$deb" >/dev/null
 dpkg-deb --info "$deb" >/dev/null || die "built .deb failed dpkg-deb --info: $deb"
 dpkg-deb --contents "$deb" >/dev/null || die "built .deb failed dpkg-deb --contents: $deb"
 log "deb: $deb"
 
 # --- termux-pacman package ---
-pacman_pkg="$DIST_DIR/${PKG_NAME}-$VITE_PLUS_VERSION-$PKGREL-aarch64.pkg.tar.xz"
+pacman_pkg="$DIST_DIR/${PKG_NAME}-$VITE_PLUS_VERSION-aarch64.pkg.tar.xz"
 "$ROOT_DIR/scripts/build-pacman-pkg.sh" "$bin" "$pacman_pkg"
 
 # --- npm tarball with android binding injected ---
 "$ROOT_DIR/scripts/make-npm-tarball.sh"
-tgz="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION-termux.tgz"
+tgz="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION.tgz"
 [[ -f "$tgz" ]] || die "npm tarball missing: $tgz"
-scoped_tgz="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION-termux.$PKGREL.tgz"
+scoped_tgz="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION.tgz"
 [[ -f "$scoped_tgz" ]] || die "scoped npm tarball missing: $scoped_tgz"
 
 (cd "$DIST_DIR" && sha256sum "$(basename "$deb")" "$(basename "$pacman_pkg")" "$(basename "$tgz")" "$(basename "$scoped_tgz")" > SHA256SUMS)

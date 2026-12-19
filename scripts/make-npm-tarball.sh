@@ -2,7 +2,7 @@
 set -euo pipefail
 # make-npm-tarball.sh — repack the upstream vite-plus npm package with
 # our android-arm64 binding injected:
-#   dist/vite-plus-<ver>-termux.tgz
+#   dist/vite-plus-<ver>.tgz
 #
 # Why: projects resolve vite-plus from node_modules, and the binding
 # loader (binding/index.cjs) already has an android-arm64 branch —
@@ -19,11 +19,11 @@ set -euo pipefail
 # binding, and upstream's optional deps list every platform except
 # android. (That binding exists upstream and is android-ready.)
 #
-# Users:  npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-<ver>-termux.tgz
-# Also emits dist/jamesandrs-vite-plus-termux-<ver>-termux.<pkgrel>.tgz:
-# same contents, package renamed @jamesandrs/vite-plus-termux with
-# version <ver>-termux.<pkgrel>, published to npm (scripts/publish-npm.sh).
-# Projects alias it:  "vite-plus": "npm:@jamesandrs/vite-plus-termux@<ver>-termux.<pkgrel>"
+# Users:  npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
+# Also emits dist/jamesandrs-vite-plus-termux-<ver>.tgz: same
+# contents, package renamed @jamesandrs/vite-plus-termux, version
+# mirroring upstream exactly (<ver>, no -termux suffix), published
+# to npm (scripts/publish-npm.sh).
 source "$(dirname "$0")/lib/common.sh"
 
 binding="$ARTIFACT_DIR/vite-plus.android-arm64.node"
@@ -64,7 +64,7 @@ json.dump(pkg, open(path, "w"), indent=2)
 open(path, "a").write("\n")
 PY
 
-out="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION-termux.tgz"
+out="$DIST_DIR/vite-plus-$VITE_PLUS_VERSION.tgz"
 tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$out" -C "$stage/pkg" package
 # Validation gate: binding present, package.json parses, version exact.
 # Capture the listing first: piping tar into an early-exit grep under
@@ -82,14 +82,17 @@ assert pkg['optionalDependencies']['@rolldown/binding-android-arm64']=='$ROLLDOW
 " || die "repacked tarball package.json validation failed: $out"
 log "npm tarball: $out"
 
-# Scoped npm-registry variant: rename + prerelease version so each
-# termux pkgrel is publishable; contents otherwise identical.
-python3 - "$stage/pkg/package/package.json" "$VITE_PLUS_VERSION" "$PKGREL" <<'PYEOF'
+# Scoped npm-registry variant: rename only; the version mirrors
+# upstream exactly. A packaging respin of the same upstream version
+# therefore cannot republish to npm (publish-npm.sh skips the
+# existing version) — it ships via the GitHub release / apt /
+# pacman instead, where PKGREL drives the upgrade.
+python3 - "$stage/pkg/package/package.json" "$VITE_PLUS_VERSION" <<'PYEOF'
 import json, sys
-path, ver, pkgrel = sys.argv[1], sys.argv[2], sys.argv[3]
+path, ver = sys.argv[1], sys.argv[2]
 pkg = json.load(open(path))
 pkg["name"] = "@jamesandrs/vite-plus-termux"
-pkg["version"] = f"{ver}-termux.{pkgrel}"
+pkg["version"] = ver
 pkg.setdefault("publishConfig", {})["access"] = "public"
 # Provenance validation: npm rejects --provenance when
 # repository.url does not match the publishing workflow repo.
@@ -98,7 +101,7 @@ pkg["repository"] = {"type": "git", "url": "git+https://github.com/jamesandrs/vi
 json.dump(pkg, open(path, "w"), indent=2)
 open(path, "a").write("\n")
 PYEOF
-scoped="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION-termux.$PKGREL.tgz"
+scoped="$DIST_DIR/jamesandrs-vite-plus-termux-$VITE_PLUS_VERSION.tgz"
 tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$scoped" -C "$stage/pkg" package
 listing="$(tar -tzf "$scoped")"
 grep -qx 'package/binding/vite-plus.android-arm64.node' <<<"$listing" \
@@ -107,6 +110,6 @@ tar -xzOf "$scoped" package/package.json | python3 -c "
 import json,sys
 pkg=json.load(sys.stdin)
 assert pkg['name']=='@jamesandrs/vite-plus-termux', pkg['name']
-assert pkg['version']=='$VITE_PLUS_VERSION-termux.$PKGREL', pkg['version']
+assert pkg['version']=='$VITE_PLUS_VERSION', pkg['version']
 " || die "scoped tarball package.json validation failed: $scoped"
 log "npm scoped tarball: $scoped"

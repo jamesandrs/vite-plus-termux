@@ -20,7 +20,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 
 require_cmd npm
-version="$VITE_PLUS_VERSION-termux.$PKGREL"
+version="$VITE_PLUS_VERSION"
 tarball="${1:-$DIST_DIR/jamesandrs-vite-plus-termux-$version.tgz}"
 [[ -f "$tarball" ]] || die "scoped tarball missing: $tarball (run scripts/package.sh)"
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# make-pages-index.sh <site-dir> <version> <pkgrel>
+# make-pages-index.sh <site-dir> <version> [pkgrel-ignored]
 #
 # Write the GitHub Pages landing page. Pages hosts only the installer
 # (index.html + install.sh, a few KB); the package repository itself
 # (indices + .deb/.pkg.tar.xz + npm tarball) stays on GitHub Releases,
 # served via releases/latest/download — unlimited download bandwidth,
 # and the indices and packages always come from the same release.
-site_dir="${1:?usage: make-pages-index.sh <site-dir> <version> <pkgrel>}"
-version="${2:?usage: make-pages-index.sh <site-dir> <version> <pkgrel>}"
-pkgrel="${3:?usage: make-pages-index.sh <site-dir> <version> <pkgrel>}"
+site_dir="${1:?usage: make-pages-index.sh <site-dir> <version>}"
+version="${2:?usage: make-pages-index.sh <site-dir> <version>}"
+# $3 (pkgrel) accepted for compatibility with older pages.yml;
+# public versions mirror upstream exactly, so it is not displayed.
 mkdir -p "$site_dir"
 
 cat > "$site_dir/index.html" <<EOF
@@ -35,7 +36,7 @@ cat > "$site_dir/index.html" <<EOF
 <h1>vite-plus-termux</h1>
 <p><a href="https://github.com/voidzero-dev/vite-plus">Vite+</a> (<code>vp</code>) for Termux on Android arm64 — native bionic
 build, apt and termux-pacman packages, auto-updates with upstream.
-Current release: <strong>${version}-termux.${pkgrel}</strong>.</p>
+Current release: <strong>${version}</strong> (mirrors upstream Vite+).</p>
 <h2>Install</h2>
 <pre>curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh</pre>
 <p>Auto-detects apt vs termux-pacman and registers the
@@ -50,9 +51,7 @@ SigLevel = Optional TrustAll
 Server = https://github.com/jamesandrs/vite-plus-termux/releases/latest/download</pre>
 <p>Projects also need the android binding in <code>node_modules</code>,
 version-matched to the global <code>vp</code>:</p>
-<pre>npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@${version}-termux.${pkgrel}
-# or the GitHub release tarball (same contents, name vite-plus):
-npm install -D https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/vite-plus-${version}-termux.tgz</pre>
+<pre>npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest</pre>
 <p>Global <code>vp</code> delegates to the project-local copy; a plain
 registry <code>vite-plus</code> dependency fetches upstream's
 binding-less build, so the alias/tarball entry is mandatory and must
@@ -63,4 +62,4 @@ match the global version.</p>
 </body>
 </html>
 EOF
-echo "make-pages-index: wrote $site_dir/index.html (${version}-termux.${pkgrel})"
+echo "make-pages-index: wrote $site_dir/index.html (${version})"
