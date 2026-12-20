@@ -49,52 +49,104 @@ Requirements:
 
 ## Install
 
+Vite+ on Termux has two halves and both are required — they do not
+conflict, and neither substitutes for the other:
+
+1. **Global `vp`** (Termux package) — the entry point. Inside a
+   project it delegates to the project-local copy. Upstream's own
+   installer and `npm i -g vite-plus` only ship glibc/musl builds, so
+   on Termux the global half must come from here.
+2. **Project-local `vite-plus`** (npm) — what `vite.config.ts`
+   imports and what global `vp` delegates to, with the
+   `vite-plus.android-arm64.node` binding injected.
+
+Versions must match in lockstep: global `vp`, local package, and
+binding are the same upstream version (the loader enforces it when
+`NAPI_RS_ENFORCE_VERSION_CHECK` is set, and delegation assumes it).
+When upgrading one half, upgrade the other.
+
+### Installation script (recommended, global `vp`)
+
 One command — auto-detects apt vs termux-pacman, registers the
 vite-plus-termux repository (flat repos served as GitHub Release
 assets via `releases/latest/download`, both formats; installer
 hosted on [GitHub Pages](https://jamesandrs.github.io/vite-plus-termux))
-and installs
-`vite-plus` (binaries: `vp`, `vpr`, `vpx`):
+and installs `vite-plus` (binaries: `vp`, `vpr`, `vpx`):
 
 ```bash
 curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh
 vp --version
 ```
 
-Upgrade later with:
+### npm (project-local `vite-plus`)
 
-```bash
-apt update && apt install --only-upgrade vite-plus   # apt
-pacman -Syu vite-plus                                  # termux-pacman
-```
-
-### Project-local vite-plus (global vs local)
-
-There are two halves and both are required — they do not conflict,
-and neither substitutes for the other:
-
-- **Global `vp`** (this Termux package): the entry point. Inside a
-  project it delegates to the project-local copy. Upstream's own
-  installer and `npm i -g vite-plus` only ship glibc/musl builds, so
-  on Termux the global half must come from here.
-- **Project-local `vite-plus`** (npm): what `vite.config.ts` imports
-  and what global `vp` delegates to. Plain `npm install` resolves
-  `vite-plus` from the registry — upstream's binding-less build —
-  regardless of the global install. The local entry must point at
-  this project's build, which injects
-  `binding/vite-plus.android-arm64.node` (plus the
-  `@rolldown/binding-android-arm64` optional dependency upstream
-  omits):
+Run inside each Vite+ project. Plain `npm install` resolves
+`vite-plus` from the registry — upstream's binding-less build —
+regardless of the global install, so the local entry must point at
+this project's build (which also adds the
+`@rolldown/binding-android-arm64` optional dependency upstream omits):
 
 ```bash
 npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
+```
+
+Then run the project as usual:
+
+```bash
 vp dev
 ```
 
-Versions must match in lockstep: global `vp`, local package, and
-binding are the same upstream version (the loader enforces it when
-`NAPI_RS_ENFORCE_VERSION_CHECK` is set, and delegation assumes it).
-When upgrading one half, upgrade the other.
+### Manual install — apt (.deb, global `vp`)
+
+Download `vite-plus_<version>_aarch64.deb` from the
+[latest release](https://github.com/jamesandrs/vite-plus-termux/releases/latest),
+then:
+
+```bash
+apt install ./vite-plus_<version>_aarch64.deb
+```
+
+### Manual install — termux-pacman (global `vp`)
+
+Download `vite-plus-<version>-aarch64.pkg.tar.xz` from the
+[latest release](https://github.com/jamesandrs/vite-plus-termux/releases/latest),
+then:
+
+```bash
+pacman -U ./vite-plus-<version>-aarch64.pkg.tar.xz
+```
+
+Verify manual downloads against the release `SHA256SUMS`.
+
+### Direct download (no repository registered)
+
+The installer downloads the package file from the release, verifies
+its SHA-256 against `SHA256SUMS`, and installs it directly — no
+apt/pacman repository is registered, so upgrades are manual:
+
+```bash
+curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh -s -- --direct
+```
+
+### Upgrade — apt (global `vp`)
+
+```bash
+apt update && apt install --only-upgrade vite-plus
+```
+
+### Upgrade — termux-pacman (global `vp`)
+
+```bash
+pacman -Syu vite-plus
+```
+
+### Upgrade — npm (project-local `vite-plus`)
+
+```bash
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
+```
+
+### What the installer registers
 
 The installer refuses to run outside Termux/aarch64. For apt it
 writes exactly one source file,
@@ -115,8 +167,7 @@ Server = https://github.com/jamesandrs/vite-plus-termux/releases/latest/download
 
 Repos are unsigned (`trusted=yes` / `SigLevel = Optional TrustAll`);
 integrity comes from HTTPS plus the hashes in the repo indices.
-`install.sh --direct` downloads the package file from the release,
-verifies SHA-256 against `SHA256SUMS`, and installs it directly.
+Force a mode with `--apt` / `--pacman`.
 
 ## Build from source
 
@@ -134,12 +185,28 @@ make package   # .deb + pacman pkg + npm tarballs + SHA256SUMS in dist/
 
 ## Uninstall
 
+### Uninstall — apt (global `vp`)
+
 ```bash
-apt remove vite-plus                 # apt
-pacman -R vite-plus                  # termux-pacman
-rm -f $PREFIX/etc/apt/sources.list.d/vite-plus-termux.list   # apt repo
-# termux-pacman: remove the [vite-plus-termux] section from $PREFIX/etc/pacman.conf
-npm uninstall vite-plus              # per project (local half)
+apt remove vite-plus
+rm -f $PREFIX/etc/apt/sources.list.d/vite-plus-termux.list
+```
+
+### Uninstall — termux-pacman (global `vp`)
+
+```bash
+pacman -R vite-plus
+```
+
+Then remove the `[vite-plus-termux]` section from
+`$PREFIX/etc/pacman.conf`.
+
+### Uninstall — npm (project-local `vite-plus`)
+
+Run inside each project:
+
+```bash
+npm uninstall vite-plus
 ```
 
 ## Troubleshooting

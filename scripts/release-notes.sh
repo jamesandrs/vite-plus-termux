@@ -41,6 +41,8 @@ if [[ -z "$repo" ]]; then
   repo="$(printf '%s' "$remote" | sed -E 's#.*github\.com[:/]##; s#\.git$##')"
 fi
 [[ "$repo" == */* ]] || { echo "release-notes: cannot determine REPO" >&2; exit 1; }
+repo_owner="${repo%%/*}"
+repo_name="${repo##*/}"
 
 # Previous release tag: newest tag reachable from HEAD^ that is not the
 # tag being released. Falls back to the newest tag overall (scheduled
@@ -147,15 +149,22 @@ section() { # section <title> <entries...>
   fi
 
   printf '## Install (Termux, Android arm64)\n\n'
+  printf '### Installation script (recommended)\n\n'
   printf '```sh\n'
-  printf 'curl -fsSL https://raw.githubusercontent.com/%s/main/install.sh | sh\n' "$repo"
-  printf '# upgrade later:\n'
-  printf 'apt update && apt install --only-upgrade %s   # apt\n' "$PKG_NAME"
-  printf 'pacman -Syu %s        # termux-pacman\n' "$PKG_NAME"
-  printf '# project-local half (android binding, version-matched):\n'
+  printf 'curl -fsSL https://%s.github.io/%s/install.sh | sh\n' "$repo_owner" "$repo_name"
+  printf '```\n\n'
+  printf '### npm (project-local `vite-plus`)\n\n'
+  printf '```sh\n'
   printf 'npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest\n'
   printf '```\n\n'
-
+  printf '### Upgrade — apt (global `vp`)\n\n'
+  printf '```sh\n'
+  printf 'apt update && apt install --only-upgrade %s\n' "$PKG_NAME"
+  printf '```\n\n'
+  printf '### Upgrade — termux-pacman (global `vp`)\n\n'
+  printf '```sh\n'
+  printf 'pacman -Syu %s\n' "$PKG_NAME"
+  printf '```\n\n'
   if [[ -d "$DIST_DIR" ]]; then
     printf '## Assets\n\n'
     printf '| File | Size |\n| --- | ---: |\n'

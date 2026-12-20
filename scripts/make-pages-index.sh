@@ -38,26 +38,33 @@ cat > "$site_dir/index.html" <<EOF
 build, apt and termux-pacman packages, auto-updates with upstream.
 Current release: <strong>${version}</strong> (mirrors upstream Vite+).</p>
 <h2>Install</h2>
+<h3>Installation script (recommended, global <code>vp</code>)</h3>
 <pre>curl -fsSL https://jamesandrs.github.io/vite-plus-termux/install.sh | sh</pre>
 <p>Auto-detects apt vs termux-pacman and registers the
-vite-plus-termux repository (flat repo served from GitHub Releases).
-Or register it manually:</p>
-<pre># apt — \$PREFIX/etc/apt/sources.list.d/vite-plus-termux.list
-deb [trusted=yes arch=aarch64] https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/ ./
-
-# termux-pacman — \$PREFIX/etc/pacman.conf
-[vite-plus-termux]
-SigLevel = Optional TrustAll
-Server = https://github.com/jamesandrs/vite-plus-termux/releases/latest/download</pre>
+vite-plus-termux repository (flat repo served from GitHub Releases).</p>
+<h3>npm (project-local <code>vite-plus</code>)</h3>
 <p>Projects also need the android binding in <code>node_modules</code>,
-version-matched to the global <code>vp</code>:</p>
+version-matched to the global <code>vp</code>. Run inside each project:</p>
 <pre>npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest</pre>
 <p>Global <code>vp</code> delegates to the project-local copy; a plain
 registry <code>vite-plus</code> dependency fetches upstream's
-binding-less build, so the alias/tarball entry is mandatory and must
+binding-less build, so the alias entry is mandatory and must
 match the global version.</p>
-<p>Upgrade later with <code>apt update &amp;&amp; apt install --only-upgrade vite-plus</code> or
-<code>pacman -Syu vite-plus</code>. Source and releases:
+<h3>Manual repository registration — apt</h3>
+<p><code>\$PREFIX/etc/apt/sources.list.d/vite-plus-termux.list</code>:</p>
+<pre>deb [trusted=yes arch=aarch64] https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/ ./</pre>
+<h3>Manual repository registration — termux-pacman</h3>
+<p>Append to <code>\$PREFIX/etc/pacman.conf</code>:</p>
+<pre>[vite-plus-termux]
+SigLevel = Optional TrustAll
+Server = https://github.com/jamesandrs/vite-plus-termux/releases/latest/download</pre>
+<h3>Upgrade — apt (global <code>vp</code>)</h3>
+<pre>apt update &amp;&amp; apt install --only-upgrade vite-plus</pre>
+<h3>Upgrade — termux-pacman (global <code>vp</code>)</h3>
+<pre>pacman -Syu vite-plus</pre>
+<h3>Upgrade — npm (project-local <code>vite-plus</code>)</h3>
+<pre>npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest</pre>
+<p>Source and releases:
 <a href="https://github.com/jamesandrs/vite-plus-termux">github.com/jamesandrs/vite-plus-termux</a>.</p>
 </body>
 </html>
