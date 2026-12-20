@@ -96,6 +96,51 @@ Then run the project as usual:
 vp dev
 ```
 
+### npm — update `vite-plus-core`
+
+Existing projects (e.g. the Laravel starter) pin the core in two
+places, matched to their bundled `vite-plus` version:
+
+```json
+"dependencies": { "vite": "npm:@voidzero-dev/vite-plus-core@<old-core>" },
+"overrides": { "vite": "npm:@voidzero-dev/vite-plus-core@<old-core>" }
+```
+
+Updating `vite-plus` alone leaves those pins behind, and `vp` refuses
+to run (`Expected @voidzero-dev/vite-plus-core@<new-core>, but found
+@voidzero-dev/vite-plus-core@<old-core>`). Replace both pins with the
+core version the latest Termux build depends on — read from the
+package itself, so it stays in lockstep even if a newer core is
+published before the matching Termux build:
+
+```bash
+CORE=$(npm view @jamesandrs/vite-plus-termux@latest dependencies.vite)
+npm pkg set "dependencies.vite=$CORE" "overrides.vite=$CORE"
+```
+
+Set both pins before installing: updating only one makes npm abort
+with `EOVERRIDE` (override conflicts with direct dependency). Then
+install the project-local Termux build:
+
+```bash
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
+```
+
+Verify `vite` and `vite-plus` resolved to the matched pair:
+
+```bash
+npm ls vite vite-plus
+vp toolchain
+```
+
+If a stale `node_modules` still reports the old core, reinstall
+clean:
+
+```bash
+rm -rf node_modules package-lock.json
+npm install
+```
+
 ### Manual install — apt (.deb, global `vp`)
 
 Download `vite-plus_<version>_aarch64.deb` from the
@@ -145,6 +190,10 @@ pacman -Syu vite-plus
 ```bash
 npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest
 ```
+
+If the project pins `vite`/`overrides` to a `vite-plus-core` version,
+also run [npm — update `vite-plus-core`](#npm--update-vite-plus-core)
+so the core moves with it.
 
 ### What the installer registers
 
@@ -221,12 +270,10 @@ npm uninstall vite-plus
   local package versions differ. Align both to the same upstream
   version (global via apt/pacman, local via `@latest` above).
 - **`vite` / `@voidzero-dev/vite-plus-core` errors after swapping
-  local vite-plus** — starters pin a core override
-  (`"vite": "npm:@voidzero-dev/vite-plus-core@<core>"` plus
-  `overrides`) matched to their bundled vite-plus version. When you
-  move local vite-plus to a newer release, bump the core override to
-  the version that release expects (`vp toolchain` shows the
-  toolchain versions) and reinstall from a clean `node_modules`.
+  local vite-plus** — starters pin the core in `dependencies.vite`
+  and `overrides.vite`, matched to their bundled vite-plus version.
+  Replace both pins with the core the latest Termux build expects:
+  see [npm — update `vite-plus-core`](#npm--update-vite-plus-core).
 - **`vp env` / `vp install` / `vp upgrade` misbehave** — Node and
   package-manager management is untested on Termux and may fetch
   glibc builds. Use Termux `nodejs` and upgrade via apt/pacman.

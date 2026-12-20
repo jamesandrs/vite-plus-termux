@@ -50,6 +50,14 @@ version-matched to the global <code>vp</code>. Run inside each project:</p>
 registry <code>vite-plus</code> dependency fetches upstream's
 binding-less build, so the alias entry is mandatory and must
 match the global version.</p>
+<h3>npm — update <code>vite-plus-core</code></h3>
+<p>Existing projects (e.g. the Laravel starter) pin the core in
+<code>dependencies.vite</code> and <code>overrides.vite</code>.
+Replace both pins with the core the latest Termux build depends on,
+then reinstall the project-local build:</p>
+<pre>CORE=\$(npm view @jamesandrs/vite-plus-termux@latest dependencies.vite)
+npm pkg set "dependencies.vite=\$CORE" "overrides.vite=\$CORE"
+npm install -D vite-plus@npm:@jamesandrs/vite-plus-termux@latest</pre>
 <h3>Manual repository registration — apt</h3>
 <p><code>\$PREFIX/etc/apt/sources.list.d/vite-plus-termux.list</code>:</p>
 <pre>deb [trusted=yes arch=aarch64] https://github.com/jamesandrs/vite-plus-termux/releases/latest/download/ ./</pre>
