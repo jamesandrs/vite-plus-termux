@@ -8,7 +8,7 @@ name: Build vite-plus-termux
 #   publish_release is checked)
 # - push tag v<ver>: build + GitHub release (repo indices as assets)
 # - schedule (daily): check voidzero-dev/vite-plus for a newer release; if one
-#   exists, bump pins, build, commit the pins bump to main, then release
+#   exists, resolve latest, build, commit the resolved record to main, then release
 #   v<ver> from that commit with apt+pacman repo indices as
 #   release assets. If upstream is unchanged the run exits in the plan
 #   job before building (saves Actions minutes).
@@ -60,6 +60,10 @@ jobs:
       current: ${{ steps.upstream.outputs.current }}
       latest: ${{ steps.upstream.outputs.latest }}
       commit: ${{ steps.upstream.outputs.commit }}
+      rust_version: ${{ steps.upstream.outputs.rust_version }}
+      rolldown_commit: ${{ steps.upstream.outputs.rolldown_commit }}
+      oxc_node_commit: ${{ steps.upstream.outputs.oxc_node_commit }}
+      vite_task_commit: ${{ steps.upstream.outputs.vite_task_commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,9 +75,9 @@ jobs:
       - name: Restore executable bits
         run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
 
-      - name: Check upstream for a newer vite-plus release (scheduled runs)
+      - name: Resolve latest upstream vite-plus (purely latest, no manual pin)
         id: upstream
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-upstream.sh
@@ -123,18 +127,50 @@ jobs:
       - name: Restore executable bits
         run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
 
-      - name: Bump pins to the new upstream release (scheduled runs)
-        if: github.event_name == 'schedule'
+      - name: Resolve upstream version (latest, or tag version)
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
           NEW_VERSION: ${{ needs.plan.outputs.latest }}
           NEW_COMMIT: ${{ needs.plan.outputs.commit }}
+          NEW_RUST_VERSION: ${{ needs.plan.outputs.rust_version }}
+          NEW_ROLLDOWN_COMMIT: ${{ needs.plan.outputs.rolldown_commit }}
+          NEW_OXC_NODE_COMMIT: ${{ needs.plan.outputs.oxc_node_commit }}
+          NEW_VITE_TASK_COMMIT: ${{ needs.plan.outputs.vite_task_commit }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Purely latest-driven: dispatch/schedule use the plan job's
+          # resolved latest; a tag push resolves exactly the version
+          # the tag names. pins.sh is only the generated record /
+          # offline fallback — never a manual bump point.
+          set -a; . scripts/lib/pins.sh; set +a
+          fallback_version="$VITE_PLUS_VERSION"; fallback_pkgrel="$PKGREL"
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [[ "$REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-termux\.([0-9]+))?$ ]]; then
+              NEW_VERSION="${BASH_REMATCH[1]}"
+              PKGREL_NEW="${BASH_REMATCH[3]:-$fallback_pkgrel}"
+            else
+              echo "::error::unparsable release tag: $REF_NAME"; exit 1
+            fi
+            eval "$(RESOLVE_VERSION="$NEW_VERSION" ./scripts/resolve-upstream.sh)"
+            NEW_COMMIT="$VITE_PLUS_COMMIT"
+            NEW_RUST_VERSION="${RUST_VERSION:-}"; NEW_ROLLDOWN_COMMIT="${ROLLDOWN_COMMIT:-}"
+            NEW_OXC_NODE_COMMIT="${OXC_NODE_COMMIT:-}"; NEW_VITE_TASK_COMMIT="${VITE_TASK_COMMIT:-}"
+          elif [ "$NEW_VERSION" = "$fallback_version" ]; then
+            PKGREL_NEW="$fallback_pkgrel"
+          else
+            PKGREL_NEW=1
+          fi
           [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad upstream version: $NEW_VERSION"; exit 1; }
           [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad upstream commit: $NEW_COMMIT"; exit 1; }
           sed -i -E "s/VITE_PLUS_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/VITE_PLUS_VERSION:-$NEW_VERSION/" scripts/lib/pins.sh
           sed -i -E "s/VITE_PLUS_COMMIT:-[0-9a-f]{40}/VITE_PLUS_COMMIT:-$NEW_COMMIT/" scripts/lib/pins.sh
-          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-1/" scripts/lib/pins.sh
+          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-$PKGREL_NEW/" scripts/lib/pins.sh
+          [[ -n "${NEW_RUST_VERSION:-}" ]] && sed -i -E "s/RUST_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/RUST_VERSION:-$NEW_RUST_VERSION/" scripts/lib/pins.sh
+          [[ -n "${NEW_ROLLDOWN_COMMIT:-}" ]] && sed -i -E "s/ROLLDOWN_COMMIT:-[0-9a-f]{40}/ROLLDOWN_COMMIT:-$NEW_ROLLDOWN_COMMIT/" scripts/lib/pins.sh
+          [[ -n "${NEW_OXC_NODE_COMMIT:-}" ]] && sed -i -E "s/OXC_NODE_COMMIT:-[0-9a-f]{40}/OXC_NODE_COMMIT:-$NEW_OXC_NODE_COMMIT/" scripts/lib/pins.sh
+          [[ -n "${NEW_VITE_TASK_COMMIT:-}" ]] && sed -i -E "s/VITE_TASK_COMMIT:-[0-9a-f]{40}/VITE_TASK_COMMIT:-$NEW_VITE_TASK_COMMIT/" scripts/lib/pins.sh
           grep -E 'VITE_PLUS_VERSION|VITE_PLUS_COMMIT|PKGREL' scripts/lib/pins.sh
 
       - name: Load pins
@@ -145,9 +181,9 @@ jobs:
         run: |
           set -a; . scripts/lib/pins.sh; set +a
           release_tag="v${VITE_PLUS_VERSION}"
-          # A tag must release exactly the version the pins describe.
+          # A tag must release exactly the version it names (resolved above).
           if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "$release_tag" ]; then
-            echo "::error::tag $REF_NAME does not match pins ($release_tag); bump scripts/lib/pins.sh or retag"
+            echo "::error::tag $REF_NAME does not match resolved version ($release_tag); retag"
             exit 1
           fi
           {
@@ -288,34 +324,43 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Scheduled runs commit the pins bump to main first, so the
+          # Non-tag runs commit the resolved record to main first, so the
           # release tag points at a tree whose pins match the assets.
-          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
+          ref: ${{ github.event_name != 'push' && 'main' || github.ref }}
           fetch-depth: 0
 
       - name: Restore executable bits
         run: chmod +x scripts/*.sh scripts/lib/*.sh install.sh tests/run.sh tools/*.sh
 
-      - name: Commit pins bump to main (scheduled runs)
+      - name: Commit resolved upstream record to main
         id: pins_commit
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         env:
           NEW_VERSION: ${{ needs.plan.outputs.latest }}
           NEW_COMMIT: ${{ needs.plan.outputs.commit }}
+          NEW_PKGREL: ${{ needs.build.outputs.pkgrel }}
+          NEW_RUST_VERSION: ${{ needs.plan.outputs.rust_version }}
+          NEW_ROLLDOWN_COMMIT: ${{ needs.plan.outputs.rolldown_commit }}
+          NEW_OXC_NODE_COMMIT: ${{ needs.plan.outputs.oxc_node_commit }}
+          NEW_VITE_TASK_COMMIT: ${{ needs.plan.outputs.vite_task_commit }}
         run: |
           set -euo pipefail
           [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad upstream version: $NEW_VERSION"; exit 1; }
           [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad upstream commit: $NEW_COMMIT"; exit 1; }
           sed -i -E "s/VITE_PLUS_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/VITE_PLUS_VERSION:-$NEW_VERSION/" scripts/lib/pins.sh
           sed -i -E "s/VITE_PLUS_COMMIT:-[0-9a-f]{40}/VITE_PLUS_COMMIT:-$NEW_COMMIT/" scripts/lib/pins.sh
-          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-1/" scripts/lib/pins.sh
+          sed -i -E "s/PKGREL:-[0-9]+/PKGREL:-$NEW_PKGREL/" scripts/lib/pins.sh
+          [[ -n "${NEW_RUST_VERSION:-}" ]] && sed -i -E "s/RUST_VERSION:-[0-9]+\.[0-9]+\.[0-9]+/RUST_VERSION:-$NEW_RUST_VERSION/" scripts/lib/pins.sh
+          [[ -n "${NEW_ROLLDOWN_COMMIT:-}" ]] && sed -i -E "s/ROLLDOWN_COMMIT:-[0-9a-f]{40}/ROLLDOWN_COMMIT:-$NEW_ROLLDOWN_COMMIT/" scripts/lib/pins.sh
+          [[ -n "${NEW_OXC_NODE_COMMIT:-}" ]] && sed -i -E "s/OXC_NODE_COMMIT:-[0-9a-f]{40}/OXC_NODE_COMMIT:-$NEW_OXC_NODE_COMMIT/" scripts/lib/pins.sh
+          [[ -n "${NEW_VITE_TASK_COMMIT:-}" ]] && sed -i -E "s/VITE_TASK_COMMIT:-[0-9a-f]{40}/VITE_TASK_COMMIT:-$NEW_VITE_TASK_COMMIT/" scripts/lib/pins.sh
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/lib/pins.sh
           if git diff --cached --quiet; then
             echo "pins unchanged."
           else
-            git commit -q -m "chore: bump vite-plus to ${NEW_VERSION} (auto-release)"
+            git commit -q -m "chore: record resolved vite-plus to ${NEW_VERSION} (auto-release)"
             # main may have moved during the build; rebase once, retry.
             git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
           fi
