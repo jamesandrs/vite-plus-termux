@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# build.sh — fetch pinned trees, apply Termux transforms, cross-compile
+# build.sh — fetch latest trees (auto-resolved), apply Termux transforms, cross-compile
 # for aarch64-linux-android (bionic), stage artifacts:
 #   $ARTIFACT_DIR/vp                          global CLI (bionic PIE)
 #   $ARTIFACT_DIR/vite-plus.android-arm64.node  napi binding for the
@@ -14,7 +14,20 @@ set -euo pipefail
 #     embeds a prebuilt addon per target; none exists for android.)
 #  2. cargo build vp_global_cli + vite-plus-cli (rolldown,oxc-node).
 #     mimalloc's cmake needs the NDK toolchain file + ABI/platform.
+# Auto-detect latest upstream release unless explicitly pinned:
+# VITE_PLUS_PINNED=1 or VITE_PLUS_VERSION in env keeps pins.sh fallback.
+# Secondary commits + Rust channel come from the resolver (derived
+# from the upstream tree at the tag), never hand-pinned.
+_explicit_version="${VITE_PLUS_VERSION:-}"
+_explicit_artifact_dir="${ARTIFACT_DIR:-}"
 source "$(dirname "$0")/lib/common.sh"
+if [[ "${VITE_PLUS_PINNED:-0}" != "1" && -z "$_explicit_version" ]]; then
+  eval "$("$ROOT_DIR/scripts/resolve-upstream.sh")"
+  export VITE_PLUS_VERSION VITE_PLUS_COMMIT ROLLDOWN_COMMIT \
+    OXC_NODE_COMMIT VITE_TASK_COMMIT RUST_VERSION
+  ARTIFACT_DIR="${_explicit_artifact_dir:-$BUILD_DIR/artifacts/$VITE_PLUS_VERSION}"
+  log "auto-detected latest upstream: vite-plus $VITE_PLUS_VERSION ($VITE_PLUS_COMMIT)"
+fi
 
 "$ROOT_DIR/scripts/fetch-upstream.sh"
 "$ROOT_DIR/scripts/apply-patches.sh"
@@ -51,10 +64,10 @@ export CMAKE_TOOLCHAIN_FILE="$wrapper_toolchain"
 export ANDROID_ABI="arm64-v8a"
 export ANDROID_PLATFORM="android-$ANDROID_API"
 
-# Sanity: pinned tree must declare the pinned version.
+# Sanity: fetched tree must declare the resolved version.
 declared="$(sed -n 's/^version = "\([^"]*\)"/\1/p' "$SRC_DIR/crates/vp_global_cli/Cargo.toml" | head -1)"
 [[ "$declared" == "$VITE_PLUS_VERSION" ]] \
-  || die "vp_global_cli version $declared != pinned $VITE_PLUS_VERSION"
+  || die "vp_global_cli version $declared != resolved $VITE_PLUS_VERSION"
 
 mkdir -p "$ARTIFACT_DIR"
 prebuilt_dir="$BUILD_DIR/vt-prebuilt"

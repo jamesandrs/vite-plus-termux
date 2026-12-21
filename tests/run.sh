@@ -82,10 +82,14 @@ check "no tar-pipe-to-early-exit-grep in scripts" bash -c \
 mock="$(mktemp -d)"
 echo '{"tag_name":"v0.0.1"}' >"$mock/old.json"
 check "check-upstream: no downgrade" bash -c \
-  "UPSTREAM_RELEASE_JSON='$mock/old.json' bash '$ROOT_DIR/scripts/check-upstream.sh' | grep -q update_available=false"
+  "UPSTREAM_RELEASE_JSON='$mock/old.json' UPSTREAM_TAG_COMMIT=0123456789abcdef0123456789abcdef01234567 bash '$ROOT_DIR/scripts/check-upstream.sh' | grep -q update_available=false"
 echo '{"tag_name":"v99.0.0"}' >"$mock/new.json"
 check "check-upstream: newer detected" bash -c \
   "UPSTREAM_RELEASE_JSON='$mock/new.json' UPSTREAM_TAG_COMMIT=0123456789abcdef0123456789abcdef01234567 bash '$ROOT_DIR/scripts/check-upstream.sh' | grep -q update_available=true"
+check "resolve-upstream: latest version+commit" bash -c \
+  "UPSTREAM_RELEASE_JSON='$mock/new.json' UPSTREAM_TAG_COMMIT=0123456789abcdef0123456789abcdef01234567 bash '$ROOT_DIR/scripts/resolve-upstream.sh' | grep -qx 'VITE_PLUS_VERSION=99.0.0'"
+check "resolve-upstream: tag leg beats stale release" bash -c \
+  "UPSTREAM_RELEASE_JSON='$mock/old.json' UPSTREAM_TAGS='v0.0.1 v2.0.0' UPSTREAM_TAG_COMMIT=0123456789abcdef0123456789abcdef01234567 bash '$ROOT_DIR/scripts/resolve-upstream.sh' | grep -qx 'VITE_PLUS_VERSION=2.0.0'"
 rm -rf "$mock"
 
 # Dummy packaging: deb + pacman pkg + repo indices (skips w/o dpkg-deb).

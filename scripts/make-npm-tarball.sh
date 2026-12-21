@@ -14,8 +14,8 @@ set -euo pipefail
 # NAPI_RS_ENFORCE_VERSION_CHECK is set, and vp delegates to the
 # project-local copy.
 #
-# Also adds optionalDependency @rolldown/binding-android-arm64 pinned
-# to ROLLDOWN_VERSION: the tarball's rolldown JS needs its native
+# Also adds optionalDependency @rolldown/binding-android-arm64 at
+# the rolldown version derived from the tarball itself: the tarball's rolldown JS needs its native
 # binding, and upstream's optional deps list every platform except
 # android. (That binding exists upstream and is android-ready.)
 #
@@ -51,9 +51,22 @@ grep -q 'vite-plus.android-arm64.node' "$stage/pkg/package/binding/index.cjs" \
 
 declared="$(python3 -c "import json;print(json.load(open('$stage/pkg/package/package.json'))['version'])")"
 [[ "$declared" == "$VITE_PLUS_VERSION" ]] \
-  || die "npm vite-plus version $declared != pinned $VITE_PLUS_VERSION"
+  || die "npm vite-plus version $declared != resolved $VITE_PLUS_VERSION"
 
 install -m644 "$binding" "$stage/pkg/package/binding/vite-plus.android-arm64.node"
+# Rolldown JS version derived from the upstream tarball's own
+# optionalDependencies (every platform binding is pinned there except
+# android) — never a hand-maintained ROLLDOWN_VERSION pin.
+ROLLDOWN_VERSION="$(python3 -c "
+import json
+deps=json.load(open('$stage/pkg/package/package.json')).get('optionalDependencies',{})
+vals={v for k,v in deps.items() if k.startswith('@rolldown/binding-')}
+print(vals.pop() if len(vals)==1 else '')
+")"
+[[ "$ROLLDOWN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+  || die "could not derive rolldown version from upstream tarball optionalDependencies"
+log "derived rolldown version: $ROLLDOWN_VERSION"
+export ROLLDOWN_VERSION
 python3 - "$stage/pkg/package/package.json" "$ROLLDOWN_VERSION" <<'PY'
 import json, sys
 path, rolldown = sys.argv[1], sys.argv[2]

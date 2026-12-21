@@ -79,13 +79,15 @@ environment rather than code, `make build` is the authoritative gate.
   `build.log` artifact).
 - **Honest status**: do not claim a subsystem works on Termux until
   observed on a device. Update `docs/porting-notes.md`.
-- **Pins are deliberate**: `scripts/lib/pins.sh` is the single source
-  of truth (vite-plus version/commit, rolldown/oxc-node/vite-task
-  sub-pins, Rust, NDK, API). Bumping vite-plus means re-deriving the
-  sub-pins from upstream `.upstream-versions.json` + `Cargo.lock`,
-  rebasing `patches/`, and re-running device gates. The daily
-  workflow auto-bumps only version/commit; sub-pin drift must fail
-  loud, never publish.
+- **Purely latest upstream, no manual pins**: builds and the daily
+  check resolve the latest upstream release at run time
+  (`scripts/resolve-upstream.sh`: max of releases/latest and the
+  highest semver tag; secondary inputs derived from the upstream
+  tree). `scripts/lib/pins.sh` (vite-plus version/commit, rolldown/oxc-node/vite-task
+  sub-pins, Rust, NDK, API) is only the generated record /
+  offline fallback the workflow commits back — never hand-bump it.
+  A new upstream version still means rebasing `patches/` if anchors
+  drift (build fails loud) and re-running device gates.
 - **Version lockstep**: global `vp`, the npm package, and the binding
   ship the same upstream version, always — the loader enforces it.
   Public versions mirror upstream exactly: tag

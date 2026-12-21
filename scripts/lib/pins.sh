@@ -1,7 +1,8 @@
-# pins.sh — single source of truth for vite-plus-termux build inputs.
-# Bump deliberately: patches/ + the sed transforms in
-# scripts/apply-patches.sh are anchored to these commits and hard-fail
-# when an anchor drifts.
+# pins.sh — GENERATED RECORD / offline fallback for vite-plus-termux build inputs.
+# Do NOT hand-bump upstream/secondary versions: builds and the daily
+# check resolve latest upstream at run time (scripts/resolve-upstream.sh,
+# secondary derived from the upstream tree); the workflow commits the
+# resolved values back here as a record. Transforms hard-fail on drift.
 
 # voidzero-dev/vite-plus upstream (tags v<x.y.z>).
 VITE_PLUS_VERSION="${VITE_PLUS_VERSION:-1.11.1}"

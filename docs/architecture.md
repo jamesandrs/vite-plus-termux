@@ -75,14 +75,14 @@ needed for the cargo build. Note the build is not `--locked`: the
   via trusted publishing (OIDC, `--tag latest`; first-ever publish
   was manual, and the publish step skips gracefully until the
   package exists, or when that version is already on npm).
-- Daily schedule (00:00 UTC) — `scripts/check-upstream.sh` compares the pin
-  against the latest vite-plus release; newer upstream bumps
-  `VITE_PLUS_VERSION`/`VITE_PLUS_COMMIT` (and resets `PKGREL` to 1),
-  builds, releases `v<ver>`, commits the bump. Sub-checkout pins
-  (rolldown/oxc-node/vite-task) and `ROLLDOWN_VERSION` are NOT
-  auto-bumped — if upstream moved them, the build fails loud and
-  fails the run instead of publishing (no issue opened); a human rebases
-  the pins.
+- Daily schedule (00:00 UTC) — `scripts/check-upstream.sh` compares our
+  latest release against the latest upstream vite-plus (max of
+  releases/latest and highest semver tag, `scripts/resolve-upstream.sh`);
+  newer upstream builds that resolved version, releases `v<ver>`, and
+  commits the resolved record. Secondary inputs (rolldown/oxc-node/
+  vite-task commits, Rust channel, rolldown JS version) are derived
+  from the upstream tree/tarball at the tag — no hand-derived sub-pins.
+  Dispatch builds latest too; a tag build resolves the tag's version.
   Unchanged upstream exits before building.
 
 Commits never trigger builds (Actions budget). No `actions/cache`
