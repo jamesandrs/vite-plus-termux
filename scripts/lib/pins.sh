@@ -5,9 +5,9 @@
 # resolved values back here as a record. Transforms hard-fail on drift.
 
 # voidzero-dev/vite-plus upstream (tags v<x.y.z>).
-VITE_PLUS_VERSION="${VITE_PLUS_VERSION:-1.11.1}"
+VITE_PLUS_VERSION="${VITE_PLUS_VERSION:-1.12.0}"
 VITE_PLUS_REPO="${VITE_PLUS_REPO:-https://github.com/voidzero-dev/vite-plus.git}"
-VITE_PLUS_COMMIT="${VITE_PLUS_COMMIT:-8b2319d248a57e66c4541d036ed874f26b2b794e}"
+VITE_PLUS_COMMIT="${VITE_PLUS_COMMIT:-c3de17cd01ba4b3762c2ac46b1a6e259007c5793}"
 
 # Sub-checkouts pinned by upstream packages/tools/.upstream-versions.json
 # at VITE_PLUS_COMMIT. The vite checkout is NOT needed for the cargo
@@ -20,12 +20,12 @@ ROLLDOWN_COMMIT="${ROLLDOWN_COMMIT:-c2591e1ce0bcc1ec828fbdbbba338429e0c7b2c7}"
 # match the rolldown JS core ships.
 ROLLDOWN_VERSION="${ROLLDOWN_VERSION:-1.5.1}"
 OXC_NODE_REPO="${OXC_NODE_REPO:-https://github.com/oxc-project/oxc-node.git}"
-OXC_NODE_COMMIT="${OXC_NODE_COMMIT:-41c81c3d543446724507d60415b98d5bc137e8db}"
+OXC_NODE_COMMIT="${OXC_NODE_COMMIT:-2792491121db09ba654cfa9b764eeb640e00826a}"
 
 # vite-task git dependency, as locked in upstream Cargo.lock
 # (prebuilt-* tag commit: artifact deps already materialized).
 VITE_TASK_REPO="${VITE_TASK_REPO:-https://github.com/voidzero-dev/vite-task.git}"
-VITE_TASK_COMMIT="${VITE_TASK_COMMIT:-dc93ae146496d765d71b0be343b3286bc0a61ab4}"
+VITE_TASK_COMMIT="${VITE_TASK_COMMIT:-dcb0254a24fc47990605f331be952e5bfc3e1162}"
 
 # Rust toolchain: upstream rust-toolchain.toml pins this exact channel.
 RUST_VERSION="${RUST_VERSION:-1.100.1}"
@@ -45,6 +45,6 @@ BIN_NAME="vp"
 # PKGREL exists so a packaging respin still upgrades installed
 # packages. 3 (not 1) so the plain 1.11.1 release upgrades the
 # 1.11.1-2 packages shipped as v1.11.1-termux.2 instead of downgrading.
-PKGREL="${PKGREL:-3}"
+PKGREL="${PKGREL:-1}"
 MAINTAINER="${MAINTAINER:-jamesandrs}"
 TERMUX_PREFIX="/data/data/com.termux/files/usr"
