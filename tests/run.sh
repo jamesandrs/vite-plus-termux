@@ -42,6 +42,7 @@ check "build: vt_client_napi prebuilt wiring" grep -q 'VITE_TASK_PREBUILT_DIR' "
 check "build: mimalloc cmake toolchain" grep -q 'CMAKE_TOOLCHAIN_FILE' "$ROOT_DIR/scripts/build.sh"
 check "npm tarball: binding injected" grep -q 'vite-plus.android-arm64.node' "$ROOT_DIR/scripts/make-npm-tarball.sh"
 check "npm tarball: rolldown binding dep" grep -q '@rolldown/binding-android-arm64' "$ROOT_DIR/scripts/make-npm-tarball.sh"
+check "npm tarball: rolldown version from core bundledVersions" grep -q 'bundledVersions.rolldown' "$ROOT_DIR/scripts/make-npm-tarball.sh"
 check "npm scoped package name" grep -q '@jamesandrs/vite-plus-termux' "$ROOT_DIR/scripts/make-npm-tarball.sh"
 check "publish-npm idempotent skip" grep -q 'already on npm' "$ROOT_DIR/scripts/publish-npm.sh"
 # Public versions mirror upstream exactly; guides use @latest.

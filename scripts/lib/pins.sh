@@ -14,9 +14,10 @@ VITE_PLUS_COMMIT="${VITE_PLUS_COMMIT:-8b2319d248a57e66c4541d036ed874f26b2b794e}"
 # build; rolldown + oxc-node are path dependencies of the binding.
 ROLLDOWN_REPO="${ROLLDOWN_REPO:-https://github.com/rolldown/rolldown.git}"
 ROLLDOWN_COMMIT="${ROLLDOWN_COMMIT:-c2591e1ce0bcc1ec828fbdbbba338429e0c7b2c7}"
-# Rolldown version bundled in this vite-plus release; the npm tarball
-# pins @rolldown/binding-android-arm64 to it (binding must match the
-# rolldown JS the tarball ships).
+# Rolldown version bundled in the last released vite-plus (record
+# only): make-npm-tarball.sh derives the live value from
+# vite-plus-core's bundledVersions.rolldown, since the binding must
+# match the rolldown JS core ships.
 ROLLDOWN_VERSION="${ROLLDOWN_VERSION:-1.5.1}"
 OXC_NODE_REPO="${OXC_NODE_REPO:-https://github.com/oxc-project/oxc-node.git}"
 OXC_NODE_COMMIT="${OXC_NODE_COMMIT:-41c81c3d543446724507d60415b98d5bc137e8db}"

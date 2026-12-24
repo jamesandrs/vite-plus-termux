@@ -26,6 +26,9 @@ require_cmd git
 sed_android_cfg() { # sed_android_cfg <dir> <label> [optional]
   local dir="$1" label="$2" optional="${3:-}" files
   files="$(grep -rln 'target_os = "linux"' "$dir" --include='*.rs' --include='Cargo.toml' || true)"
+  # crates/fspy/src/lib.rs is owned by 0002 (linux impl vs android stub
+  # split); sedding it would undo the split and break re-runs.
+  files="$(printf '%s\n' "$files" | grep -vx "$VITE_TASK_DIR/crates/fspy/src/lib.rs" || true)"
   if [[ -z "$files" ]]; then
     # Already transformed (or upstream added android themselves).
     # Optional dirs (binding src has no OS cfg at the pin — verified
@@ -40,8 +43,10 @@ sed_android_cfg() { # sed_android_cfg <dir> <label> [optional]
     return 0
   fi
   # shellcheck disable=SC2086
-  printf '%s\n' "$files" | xargs sed -i \
-    's/target_os = "linux"/any(target_os = "linux", target_os = "android")/g'
+  # Negative lookahead: skip anchors a previous run already widened,
+  # so re-running on a transformed tree is a no-op (idempotent).
+  printf '%s\n' "$files" | xargs perl -i -pe \
+    's/target_os = "linux"(?!, target_os = "android"\))/any(target_os = "linux", target_os = "android")/g'
   log "$label: android cfg sed applied ($(printf '%s\n' "$files" | wc -l) files)"
 }
 
@@ -49,7 +54,7 @@ sed_android_cfg "$SRC_DIR/crates" "vite-plus crates"
 sed_android_cfg "$SRC_DIR/packages/cli/binding/src" "vite-plus binding" optional
 # vite-plus workspace Cargo.toml target-scoped dep blocks, if any.
 if grep -q 'target_os = "linux"' "$SRC_DIR/Cargo.toml"; then
-  sed -i 's/target_os = "linux"/any(target_os = "linux", target_os = "android")/g' "$SRC_DIR/Cargo.toml"
+  perl -i -pe 's/target_os = "linux"(?!, target_os = "android"\))/any(target_os = "linux", target_os = "android")/g' "$SRC_DIR/Cargo.toml"
 fi
 sed_android_cfg "$VITE_TASK_DIR/crates" "vite-task crates"
 

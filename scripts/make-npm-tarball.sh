@@ -15,7 +15,8 @@ set -euo pipefail
 # project-local copy.
 #
 # Also adds optionalDependency @rolldown/binding-android-arm64 at
-# the rolldown version derived from the tarball itself: the tarball's rolldown JS needs its native
+# the rolldown version derived from vite-plus-core's
+# bundledVersions: the bundled rolldown JS needs its native
 # binding, and upstream's optional deps list every platform except
 # android. (That binding exists upstream and is android-ready.)
 #
@@ -54,17 +55,34 @@ declared="$(python3 -c "import json;print(json.load(open('$stage/pkg/package/pac
   || die "npm vite-plus version $declared != resolved $VITE_PLUS_VERSION"
 
 install -m644 "$binding" "$stage/pkg/package/binding/vite-plus.android-arm64.node"
-# Rolldown JS version derived from the upstream tarball's own
-# optionalDependencies (every platform binding is pinned there except
-# android) — never a hand-maintained ROLLDOWN_VERSION pin.
-ROLLDOWN_VERSION="$(python3 -c "
+# Rolldown version derived from upstream manifests — never a
+# hand-maintained ROLLDOWN_VERSION pin. The bundled rolldown loader
+# (in vite-plus-core, reached via the tarball's `vite` alias dep)
+# leaves the android-arm64 branch on @rolldown/binding-android-arm64
+# with a version guard equal to core's bundledVersions.rolldown.
+# (Deriving from the tarball's optionalDependencies never worked:
+# upstream lists only @voidzero-dev/vite-plus-<platform> there.)
+core_spec="$(python3 -c "
+import json
+vite=json.load(open('$stage/pkg/package/package.json')).get('dependencies',{}).get('vite','')
+print(vite[4:] if vite.startswith('npm:') else '')
+")"
+ROLLDOWN_VERSION=""
+if [[ -n "$core_spec" ]]; then
+  ROLLDOWN_VERSION="$(npm view "$core_spec" bundledVersions.rolldown 2>/dev/null || true)"
+fi
+if [[ ! "$ROLLDOWN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  # Fallback: platform binding pins in optionalDependencies, if
+  # upstream ever lists them there again.
+  ROLLDOWN_VERSION="$(python3 -c "
 import json
 deps=json.load(open('$stage/pkg/package/package.json')).get('optionalDependencies',{})
 vals={v for k,v in deps.items() if k.startswith('@rolldown/binding-')}
 print(vals.pop() if len(vals)==1 else '')
 ")"
+fi
 [[ "$ROLLDOWN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
-  || die "could not derive rolldown version from upstream tarball optionalDependencies"
+  || die "could not derive rolldown version from core bundledVersions ($core_spec)"
 log "derived rolldown version: $ROLLDOWN_VERSION"
 export ROLLDOWN_VERSION
 python3 - "$stage/pkg/package/package.json" "$ROLLDOWN_VERSION" <<'PY'

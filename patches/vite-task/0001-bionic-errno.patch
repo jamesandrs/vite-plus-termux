@@ -1,8 +1,8 @@
-diff --git a/crates/vt_materialized_artifact/src/lib.rs b/crates/vt_materialized_artifact/src/lib.rs
+diff --git a/crates/fspy_artifact/src/lib.rs b/crates/fspy_artifact/src/lib.rs
 index 65fb76b..8660a0b 100644
---- a/crates/vt_materialized_artifact/src/lib.rs
-+++ b/crates/vt_materialized_artifact/src/lib.rs
-@@ -349,7 +349,7 @@ mod tests {
+--- a/crates/fspy_artifact/src/lib.rs
++++ b/crates/fspy_artifact/src/lib.rs
+@@ -410,7 +410,7 @@ mod tests {
                      libc::close(write_end);
                      let mut byte = 0_u8;
                      while libc::read(read_end, (&raw mut byte).cast(), 1) < 0
@@ -11,7 +11,7 @@ index 65fb76b..8660a0b 100644
                      {}
                      libc::_exit(0);
                  }
-@@ -371,3 +371,9 @@ mod tests {
+@@ -432,3 +432,9 @@ mod tests {
          assert!(status.unwrap().success());
      }
  }
@@ -21,10 +21,10 @@ index 65fb76b..8660a0b 100644
 +unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno() } }
 +#[cfg(not(target_os = "android"))]
 +unsafe fn errno_ptr() -> *mut libc::c_int { unsafe { libc::__errno_location() } }
-diff --git a/crates/vt_materialized_artifact/src/linux.rs b/crates/vt_materialized_artifact/src/linux.rs
+diff --git a/crates/fspy_artifact/src/linux.rs b/crates/fspy_artifact/src/linux.rs
 index ad86a55..a2ff423 100644
---- a/crates/vt_materialized_artifact/src/linux.rs
-+++ b/crates/vt_materialized_artifact/src/linux.rs
+--- a/crates/fspy_artifact/src/linux.rs
++++ b/crates/fspy_artifact/src/linux.rs
 @@ -57,7 +57,7 @@ pub fn write_in_child(path: &Path, content: &[u8], while_writing: fn()) -> io::R
              let errno = write_file(&c_path, content);
              let bytes = errno.to_ne_bytes();

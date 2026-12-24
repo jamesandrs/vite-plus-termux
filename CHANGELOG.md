@@ -6,6 +6,18 @@ All notable vite-plus-termux releases. Versions mirror upstream
 
 ## Unreleased
 
+- Rebased transforms onto upstream vite-plus 1.12.0: vite-task
+  renamed `vt_materialized_artifact` to `fspy_artifact`, so the
+  bionic errno patch moved with it; the android cfg sed is now
+  idempotent on re-runs (already-widened anchors skipped, the fspy
+  linux/android split left to its patch). Secondary inputs
+  (rolldown/oxc-node/vite-task/Rust, vite-plus-core alignment) are
+  derived from the 1.12.0 upstream tree/tarball as before; the
+  rolldown binding version now derives from vite-plus-core's
+  `bundledVersions.rolldown` (the tarball optionalDependencies
+  derivation never matched upstream's manifest and would have
+  failed packaging). Not device-verified yet.
+
 - Version naming mirrors upstream exactly: tag `v<ver>`, npm
   `@jamesandrs/vite-plus-termux@<ver>`, plain tarball/asset names —
   no `-termux.<n>` suffix. `PKGREL` remains only as the internal

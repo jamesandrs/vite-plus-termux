@@ -9,7 +9,7 @@ source is vendored. The build fetches four pinned trees
 
 | Tree | Pin source | Role |
 |---|---|---|
-| `build/vite-plus` ([vite-plus](https://github.com/voidzero-dev/vite-plus)) | release tag `v1.11.1` | `vp_global_cli` (the `vp` binary) + `vite-plus-cli` napi binding |
+| `build/vite-plus` ([vite-plus](https://github.com/voidzero-dev/vite-plus)) | latest upstream release tag (purely-latest resolve; `v1.12.0` at last patch rebase) | `vp_global_cli` (the `vp` binary) + `vite-plus-cli` napi binding |
 | `build/vite-plus/rolldown` ([rolldown](https://github.com/rolldown/rolldown)) | upstream `packages/tools/.upstream-versions.json` | path dependency of the binding (`rolldown` feature) |
 | `build/vite-plus/oxc-node` ([oxc-node](https://github.com/oxc-project/oxc-node)) | same | path dependency of the binding (`oxc-node` feature) |
 | `build/vite-task-patched` ([vite-task](https://github.com/voidzero-dev/vite-task)) | upstream `Cargo.lock` git rev (prebuilt-* tag) | `fspy`/`vt*` git dependencies, patched for android via `[patch]` |
